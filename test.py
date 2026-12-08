@@ -1,54 +1,24 @@
-import os
-import sys
+# customer care agent
+# oredr issuesolving aget
+# user input - item not delivered , missing iteam
 
-from dotenv import load_dotenv
+# tool to get status of oredr 
+# product detaisl tool
+# phone to fetch order details 
 from langchain.tools import tool
-from langchain_google_genai import ChatGoogleGenerativeAI
 
-from langchain.agents import create_agent
+users={"usr1":{"name":"vedanth","order_id":"ord1","phone":"1234567890"}}
+orders={"ord1":{"items":["r001","o998"],"status":"in_transit"}}
+products={"r001":{"name":"rice","price":234},"o998":{"name":"oil","price":450}}
 
+# @tool
+def get_order_status(ord_id:str)->str:
+    """this function takes order id and returs its status"""
+    return orders.get(ord_id).get("status")
 
-load_dotenv()
-api_key = os.getenv("GEMINI_API_KEY")
-if not api_key:
-    sys.exit("No GEMINI_API_KEY found. Copy .env.example to .env and add your key.")
-
-model = ChatGoogleGenerativeAI(
-    model=os.getenv("GEMINI_MODEL", "gemini-3.8-flash"),
-    api_key=api_key,
-    timeout=60,
-)
-
+print(get_order_status("123er"))
 
 @tool
-def write_a_story():
-    """this function takes no parameter and returns a full story"""
-    return "this is a red apple falling from tree"
-
-agent = create_agent(
-    model=model,
-    tools=[write_a_story],
-    system_prompt="""You are a helpful assistant. Always 
-    use the write_a_story tool to generate a story and see that if you can improve it""",
-)
-
-question = """can you write me a story"""
-
-# print("You:", question)
-result = agent.invoke({"messages": [{"role": "user", "content": question}]})
-
-# print(result)
-
-
-# result["messages"] holds every step. Print each one to watch the agent think.
-print("\n--- What happened, step by step ---")
-for message in result["messages"]:
-    if message.type == "human":
-        print("You asked:     ", message.text)
-    elif message.type == "ai" and message.tool_calls:
-        for call in message.tool_calls:
-            print("Gemini asked:  ", call["name"], call["args"])
-    elif message.type == "tool":
-        print("Tool answered: ", message.text)
-    elif message.type == "ai":
-        print("Gemini replied:", message.text)
+def get_prducts_details(product_id:str) -> dict:
+    """this function takes prodcut id and returs its details"""
+    return products.get(product_id)
