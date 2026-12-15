@@ -11,6 +11,7 @@ import sys
 from dotenv import load_dotenv
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
+from langchain_core.runnables import RunnablePassthrough
 from langchain_google_genai import ChatGoogleGenerativeAI
 
 load_dotenv()
@@ -54,3 +55,16 @@ full_chain = {"summary": summary_chain} | reply_chain
 
 # print("One flow, new complaint:")
 print(full_chain.invoke({"complaint": "The milk delivered this morning was sour."}))
+
+review_prompt = ChatPromptTemplate.from_template(
+    "Review the reply to the customer's complaint and rate it out of 10. "
+    "Briefly explain the rating.\n\n"
+    "Complaint: {complaint}\n"
+    "Reply: {reply}"
+)
+
+review_chain = review_prompt | model | StrOutputParser()
+
+final_chain = RunnablePassthrough.assign(reply=full_chain) | review_chain
+
+print(final_chain.invoke({"complaint": "The milk delivered this morning was sour."}))
