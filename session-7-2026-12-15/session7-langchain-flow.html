@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Build a Flow in LangChain</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css">
+<style>
+:root{
+  --bg:#0a0b0f;
+  --bg2:#0d0f15;
+  --surface:#131620;
+  --surface2:#171b28;
+  --border:#242a3a;
+  --border-soft:#1b2030;
+  --text:#eceef4;
+  --text-dim:#9298ac;
+  --text-faint:#5a6079;
+  --teal:#5eead4;
+  --teal-dim:rgba(94,234,212,.10);
+  --teal-line:rgba(94,234,212,.35);
+  --amber:#f0a34e;
+  --amber-dim:rgba(240,163,78,.10);
+  --amber-line:rgba(240,163,78,.35);
+  --blue:#6ea8fe;
+  --blue-dim:rgba(110,168,254,.10);
+  --blue-line:rgba(110,168,254,.35);
+  --red:#f2555a;
+  --red-dim:rgba(242,85,90,.12);
+  --violet:#b3a1ff;
+  --violet-dim:rgba(179,161,255,.10);
+  --accent:var(--teal);
+  --accent-dim:var(--teal-dim);
+  --accent-line:var(--teal-line);
+  --font-d:'Space Grotesk',sans-serif;
+  --font-b:'Inter',sans-serif;
+  --font-m:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-b);height:100%;overflow:hidden;}
+body{background-image:radial-gradient(circle at 15% 8%, rgba(94,234,212,.05), transparent 40%),radial-gradient(circle at 85% 92%, rgba(110,168,254,.05), transparent 40%);}
+
+.deck{position:relative;width:100vw;height:100vh;overflow:hidden;}
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:6.5vh 9vw 11vh 9vw;
+  opacity:0;visibility:hidden;
+  transform:translateY(10px);
+  transition:opacity .38s ease, transform .38s ease;
+  overflow-y:auto;
+}
+.slide.active{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;}
+.slide[data-part="1"]{--accent:var(--teal);--accent-dim:var(--teal-dim);--accent-line:var(--teal-line);}
+.slide[data-part="2"]{--accent:var(--amber);--accent-dim:var(--amber-dim);--accent-line:var(--amber-line);}
+.slide[data-part="3"]{--accent:var(--blue);--accent-dim:var(--blue-dim);--accent-line:var(--blue-line);}
+.slide[data-part="0"]{--accent:var(--violet);--accent-dim:var(--violet-dim);--accent-line:rgba(179,161,255,.35);}
+
+.kicker{
+  font-family:var(--font-m);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;
+}
+.kicker::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;flex:none;box-shadow:0 0 10px var(--accent);}
+
+h1.title{font-family:var(--font-d);font-weight:700;font-size:clamp(28px,4.2vw,50px);line-height:1.1;margin:0 0 16px 0;letter-spacing:-.01em;max-width:22ch;}
+h2.subtitle{font-family:var(--font-b);font-weight:400;font-size:clamp(15px,1.7vw,19px);color:var(--text-dim);line-height:1.55;max-width:58ch;margin:0 0 30px 0;}
+.sr{font-family:var(--font-m);font-size:13px;color:var(--text-faint);margin-top:2px;}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:8px;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;}
+.card.accent{border-color:var(--accent-line);background:linear-gradient(180deg, var(--accent-dim), transparent 60%),var(--surface);}
+.card h3{font-family:var(--font-d);font-size:16.5px;margin:0 0 10px 0;color:var(--text);}
+.card p{font-size:14px;line-height:1.6;color:var(--text-dim);margin:0;}
+.card p+p{margin-top:8px;}
+.tag{display:inline-block;font-family:var(--font-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:20px;border:1px solid var(--accent-line);color:var(--accent);margin-bottom:12px;}
+.tag.warn{border-color:var(--red);color:var(--red);}
+
+.body-text{font-size:15.5px;line-height:1.7;color:var(--text-dim);max-width:76ch;}
+.body-text b, .body-text strong{color:var(--text);font-weight:600;}
+.body-text.lead{font-size:17px;color:#c3c7d6;max-width:80ch;}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.chip{font-family:var(--font-m);font-size:12px;padding:6px 12px;border-radius:20px;border:1px solid var(--border);color:var(--text-dim);background:var(--surface);}
+.chip.p1{border-color:var(--teal-line);color:var(--teal);}
+.chip.p2{border-color:var(--amber-line);color:var(--amber);}
+.chip.p3{border-color:var(--blue-line);color:var(--blue);}
+
+.agenda-list{list-style:none;margin:16px 0 0 0;padding:0;counter-reset:agenda;}
+.agenda-list li{counter-increment:agenda;font-size:13.5px;color:var(--text-dim);line-height:1.5;padding:9px 0;border-bottom:1px solid var(--border-soft);display:flex;gap:12px;align-items:baseline;}
+.agenda-list li:last-child{border-bottom:none;}
+.agenda-list li::before{content:counter(agenda, decimal-leading-zero);font-family:var(--font-m);font-size:11.5px;color:var(--accent);flex:none;width:20px;}
+
+/* pipeline / flow motif */
+.flow{display:flex;align-items:stretch;gap:14px;margin:26px 0;}
+.flow .fbox{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;}
+.flow .fbox.accent{border-color:var(--accent-line);background:linear-gradient(180deg, var(--accent-dim), transparent 60%),var(--surface);}
+.flow .farrow{display:flex;align-items:center;color:var(--text-faint);font-size:20px;flex:none;}
+.flow .fbox .flabel{font-family:var(--font-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+.flow .fbox p{font-size:13px;color:var(--text-dim);margin:0;line-height:1.5;}
+
+/* code / terminal boxes */
+.code-box{background:#0c0e14;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:14px;}
+.code-box .bar{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.bar .dots{display:flex;gap:6px;}
+.bar .dots span{width:9px;height:9px;border-radius:50%;background:var(--border);display:inline-block;}
+.bar .dots span:nth-child(1){background:#f2555a;opacity:.55;}
+.bar .dots span:nth-child(2){background:#f0a34e;opacity:.55;}
+.bar .dots span:nth-child(3){background:#5eead4;opacity:.55;}
+.bar .label{font-family:var(--font-m);font-size:11.5px;color:var(--text-faint);letter-spacing:.03em;}
+.copy-btn{font-family:var(--font-m);font-size:11px;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;transition:.15s;}
+.copy-btn:hover{color:var(--text);border-color:var(--accent-line);}
+.code-content{padding:15px 18px;font-family:var(--font-m);font-size:13px;line-height:1.6;color:#dfe3ee;white-space:pre-wrap;max-height:34vh;overflow-y:auto;}
+pre[class*="language-"]{margin:0;background:transparent!important;padding:15px 18px!important;font-size:12.5px!important;max-height:36vh;overflow:auto;line-height:1.55;}
+.code-box.small .code-content, .code-box.small pre{font-size:12px;}
+
+/* example / case card */
+.case{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:18px 22px;margin-top:6px;}
+.case .meta{font-family:var(--font-m);font-size:11px;color:var(--text-faint);letter-spacing:.04em;margin-bottom:10px;text-transform:uppercase;}
+.case p{font-size:14px;line-height:1.6;color:var(--text-dim);margin:0 0 10px 0;}
+.case p:last-child{margin-bottom:0;}
+.case .outcome{color:#c3c7d6;}
+.attrib{font-family:var(--font-m);font-size:11.5px;color:var(--text-faint);margin-top:12px;}
+
+/* table */
+table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px;}
+table.cmp th{font-family:var(--font-m);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);}
+table.cmp td{padding:10px 12px;border-bottom:1px solid var(--border-soft);color:var(--text-dim);line-height:1.5;}
+table.cmp tr:last-child td{border-bottom:none;}
+table.cmp td.tname{color:var(--text);font-weight:600;font-family:var(--font-m);font-size:12.5px;}
+
+/* callout */
+.callout{border:1px solid var(--accent-line);background:var(--accent-dim);border-radius:10px;padding:15px 20px;margin-top:16px;display:flex;gap:12px;align-items:flex-start;}
+.callout.danger{border-color:var(--red);background:var(--red-dim);}
+.callout .icon{font-size:16px;flex:none;margin-top:1px;}
+.callout p{font-size:13.5px;line-height:1.55;color:#dfe1ea;margin:0;}
+.callout b{color:var(--text);}
+
+.two-col-labels{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:6px;}
+.col-label{font-family:var(--font-m);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+
+/* footer / nav */
+.progress-top{position:fixed;top:0;left:0;height:3px;background:var(--accent, #5eead4);z-index:80;transition:width .35s ease, background .35s ease;box-shadow:0 0 8px var(--accent);}
+.rail{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:80;background:rgba(10,11,15,.55);padding:8px 14px;border-radius:30px;backdrop-filter:blur(6px);border:1px solid var(--border-soft);max-width:80vw;overflow-x:auto;}
+.rail .dot{width:7px;height:7px;border-radius:50%;background:#333850;cursor:pointer;transition:.2s;flex:none;}
+.rail .dot:hover{background:#555c78;}
+.rail .dot.active{background:var(--text);width:18px;border-radius:4px;}
+.rail .dot.p1.active{background:var(--teal);}
+.rail .dot.p2.active{background:var(--amber);}
+.rail .dot.p3.active{background:var(--blue);}
+.rail .gap{width:12px;}
+
+.navbtn{position:fixed;bottom:20px;z-index:80;background:var(--surface);border:1px solid var(--border);color:var(--text-dim);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:.15s;}
+.navbtn:hover{color:var(--text);border-color:var(--accent-line);}
+.navbtn.prev{left:24px;}
+.navbtn.next{right:24px;}
+.counter{position:fixed;bottom:32px;right:74px;z-index:80;font-family:var(--font-m);font-size:12px;color:var(--text-faint);}
+
+.clickzone{position:fixed;top:0;bottom:0;width:7vw;z-index:40;cursor:pointer;}
+.clickzone.left{left:0;}
+.clickzone.right{right:0;}
+
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+@media (max-width:900px){
+  .grid2,.two-col-labels{grid-template-columns:1fr;}
+  .grid3{grid-template-columns:1fr;}
+  .flow{flex-direction:column;}
+  .flow .farrow{transform:rotate(90deg);justify-content:center;padding:2px 0;}
+  .clickzone{width:10vw;}
+}
+
+/* Session 1 additions, built on the workshop deck styles */
+:root{--ok:#5eead4;--focus:#ffffff;}
+.slide{justify-content:safe center;}
+h1.title.small{font-size:clamp(26px,3.4vw,40px);max-width:none;}
+.mono{font-family:var(--font-m);color:var(--text);font-size:.92em;overflow-wrap:anywhere;}
+.body-text{font-size:17px;}
+.body-text.lead{font-size:18.5px;}
+.card p{font-size:15.5px;}
+.card h3{font-size:17.5px;}
+.flow .fbox p{font-size:15px;}
+.callout p{font-size:15.5px;}
+.agenda-list li{font-size:15.5px;}
+table.cmp{font-size:15px;}
+table.cmp td.tname{font-size:14px;overflow-wrap:anywhere;}
+table.cmp td.tname.ok{color:var(--ok);}
+table.cmp td.tname.warn{color:var(--amber);}
+table.cmp td.tname.err{color:var(--red);}
+table.cmp td.blank{font-family:var(--font-m);color:var(--text-faint);}
+.hint{text-transform:none;letter-spacing:0;color:var(--text-faint);}
+.code-content{font-size:14px;max-height:none;overflow-wrap:anywhere;}
+pre[class*="language-"]{font-size:14px!important;max-height:46vh;}
+.code-box.small .code-content,.code-box.small pre{font-size:13.5px!important;}
+.grid2.four{gap:14px;}
+.col-label.bad{color:var(--red);}
+.copy-btn{min-height:32px;}
+.reveal{font-family:var(--font-m);font-size:13.5px;color:var(--text);background:var(--surface2);border:1px solid var(--accent-line);border-radius:7px;padding:6px 12px;min-height:34px;cursor:pointer;text-align:left;}
+.reveal.shown{background:transparent;border-color:transparent;color:var(--accent);padding-left:0;cursor:default;}
+.task{background:var(--surface);border:1px solid var(--accent-line);border-radius:12px;padding:16px 20px;margin-top:16px;}
+.task .tag{margin-bottom:10px;text-transform:none;letter-spacing:.02em;font-size:12.5px;}
+.task .tag .mono{color:inherit;}
+.task ol{margin:0;padding-left:22px;}
+.task li{font-size:16px;line-height:1.55;color:var(--text-dim);margin-bottom:5px;}
+.task li:last-child{margin-bottom:0;}
+.task li b,.task p b{color:var(--text);}
+.task p{font-size:16px;line-height:1.55;color:var(--text-dim);margin:0;}
+.habits{margin:6px 0 0;padding-left:26px;max-width:80ch;}
+.habits li{font-size:19px;line-height:1.5;color:var(--text-dim);margin-bottom:14px;}
+.habits li b{color:var(--text);font-weight:600;}
+.navbtn{width:44px;height:44px;bottom:17px;}
+.counter{right:80px;}
+.rail .dot{position:relative;}
+.rail .dot::after{content:'';position:absolute;inset:-8px -2px;}
+button:focus-visible,.rail .dot:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+@media (max-height:800px){
+  .slide{padding:4vh 7vw 10vh;}
+  .kicker{margin-bottom:10px;}
+  h1.title.small{font-size:clamp(24px,3vw,33px);margin-bottom:10px;}
+  .body-text{font-size:16px;line-height:1.55;}
+  .body-text.lead{font-size:17px;}
+  .card{padding:14px 18px;}
+  .card p{font-size:15px;line-height:1.5;}
+  .callout{padding:11px 16px;margin-top:12px;}
+  .flow{margin:14px 0;}
+  table.cmp td{padding:7px 12px;}
+  .task{padding:12px 16px;margin-top:12px;}
+  .code-box{margin-top:10px;}
+  .code-content{padding:10px 14px;}
+  pre[class*="language-"]{padding:10px 14px!important;max-height:40vh;}
+  .habits li{font-size:18px;margin-bottom:10px;}
+}
+@media (max-width:900px){
+  .slide{padding:32px 16px 96px;}
+  table.cmp{display:block;overflow-x:auto;}
+  .clickzone{display:none;}
+  .counter{display:none;}
+}
+.slide.tall pre[class*="language-"]{max-height:54vh;}
+.slide.tallest pre[class*="language-"]{max-height:66vh;}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}
+</style>
+</head>
+<body>
+
+<div class="progress-top" id="progressTop" style="width:0%"></div>
+
+<div class="clickzone left" id="czLeft"></div>
+<div class="clickzone right" id="czRight"></div>
+
+<main class="deck" id="deck">
+
+<style>
+/* Session 7 additions (same as Session 4) */
+.stub{font-family:var(--font-m);font-size:12px;letter-spacing:.04em;color:var(--amber);margin-top:6px;}
+.real{font-family:var(--font-m);font-size:12px;letter-spacing:.04em;color:var(--ok);margin-top:6px;}
+.out .code-content{color:#dfe3ee;}
+.slide.fullcode pre[class*="language-"]{max-height:none!important;overflow:visible!important;}
+.slide.fullcode .code-content{max-height:none!important;}
+</style>
+
+<!-- TITLE -->
+<section class="slide" data-part="0" data-title="Title">
+  <div class="kicker">SESSION 7</div>
+  <h1 class="title">Build a Flow in LangChain</h1>
+  <h2 class="subtitle">In n8n you joined boxes with lines to make a flow. Today you build the same kind of flow in Python, then give it memory and tools, and end with a support helper for a shop.</h2>
+  <div class="chips">
+    <span class="chip p1">chains</span><span class="chip p1">the | sign</span>
+    <span class="chip p2">memory</span><span class="chip p2">MessagesPlaceholder</span>
+    <span class="chip p3">tool calling</span><span class="chip p3">support agent</span>
+  </div>
+</section>
+
+<!-- AGENDA -->
+<section class="slide" data-part="0" data-title="Agenda">
+  <div class="kicker">TODAY'S SESSION</div>
+  <h1 class="title small">What We're Covering Today</h1>
+  <div class="grid3">
+    <div class="card" style="--accent:var(--teal);--accent-line:var(--teal-line);">
+      <div class="tag">PART 1 · CHAINS</div>
+      <ol class="agenda-list">
+        <li>From n8n boxes to code</li>
+        <li>Your first chain</li>
+        <li>Two steps, one flow</li>
+      </ol>
+    </div>
+    <div class="card" style="--accent:var(--amber);--accent-line:var(--amber-line);">
+      <div class="tag">PART 2 · MEMORY</div>
+      <ol class="agenda-list">
+        <li>Why Gemini forgets you</li>
+        <li>Memory is just a list</li>
+        <li>Without vs with memory</li>
+      </ol>
+    </div>
+    <div class="card" style="--accent:var(--blue);--accent-line:var(--blue-line);">
+      <div class="tag">PART 3 · TOOLS AND AGENT</div>
+      <ol class="agenda-list">
+        <li>Tool calling, step by step</li>
+        <li>A support agent</li>
+        <li>One memory per customer</li>
+      </ol>
+    </div>
+  </div>
+  <p class="body-text" style="margin-top:22px;"><b>By the end of today,</b> you'll chat with a Cauvery Fresh support helper that checks real order details, raises complaint tickets and remembers each customer separately.</p>
+</section>
+
+<!-- N8N FIRST -->
+<section class="slide" data-part="0" data-title="First: finish n8n">
+  <div class="kicker">FIRST · ABOUT 20 MINUTES</div>
+  <h1 class="title small">Let's Finish Our n8n Flow</h1>
+  <p class="body-text lead">Open n8n and the flow from last time. We'll finish it together, then move to Python.</p>
+  <div class="callout"><span class="icon">→</span><p><b>Keep n8n open while we start LangChain.</b> Every idea today has an n8n twin, and we'll point to it as we go.</p></div>
+</section>
+
+<!-- SETUP -->
+<section class="slide" data-part="0" data-title="Set up">
+  <div class="kicker">BEFORE WE START · 5 MINUTES</div>
+  <h1 class="title small">Get Your Setup Ready</h1>
+  <p class="body-text">Open a terminal in the <span class="mono">session-7-2026-12-15/code</span> folder. These are the same libraries as your first agent, so nothing new to learn.</p>
+  <div class="grid2">
+    <div>
+      <div class="col-label">Windows</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal</div><button class="copy-btn" type="button">Copy</button></div>
+        <div class="code-content">python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy ..\..\session-1\code\.env .env</div>
+      </div>
+    </div>
+    <div>
+      <div class="col-label">Mac / Linux</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal</div><button class="copy-btn" type="button">Copy</button></div>
+        <div class="code-content">python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+cp ../../session-1/code/.env .env</div>
+      </div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">✓</span><p><b>Still have Session 3's <span class="mono">.venv</span>?</b> Skip the first three lines and activate that one instead: <span class="mono">..\..\session-3\code\.venv\Scripts\activate</span> on Windows, or <span class="mono">source ../../session-3/code/.venv/bin/activate</span> on Mac. Copy the <span class="mono">.env</span> from whichever earlier session worked for you.</p></div>
+</section>
+
+<!-- HOOK -->
+<section class="slide" data-part="1" data-title="From n8n to code">
+  <div class="kicker">PART 1 · FROM n8n TO CODE</div>
+  <h1 class="title small">The Same Flow, Written as Code</h1>
+  <p class="body-text">In n8n, each box does one job and a line carries its answer to the next box. LangChain does the same in Python, and the line is the <span class="mono">|</span> sign.</p>
+  <table class="cmp">
+    <thead><tr><th>In n8n</th><th>In LangChain</th></tr></thead>
+    <tbody>
+      <tr><td>The trigger, with the input data</td><td class="tname">chain.invoke({"item": ..., "offer": ...})</td></tr>
+      <tr><td>A prompt with blanks, like <span class="mono">{{ $json.item }}</span></td><td class="tname">ChatPromptTemplate, with blanks like {item}</td></tr>
+      <tr><td>The Gemini node</td><td class="tname">model (ChatGoogleGenerativeAI)</td></tr>
+      <tr><td>A node that keeps only the text</td><td class="tname">StrOutputParser()</td></tr>
+      <tr><td>The lines between boxes</td><td class="tname">|</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><span class="icon">→</span><p><b>Why code, if n8n works?</b> A Python flow is just a file. You can put it inside your FastAPI app, share it, and change it with the rest of your code.</p></div>
+</section>
+
+<!-- DOSA COUNTER -->
+<section class="slide" data-part="1" data-title="The chain idea">
+  <div class="kicker">PART 1 · THE MENTAL MODEL</div>
+  <h1 class="title small">A Chain Is a Dosa Counter</h1>
+  <p class="body-text">At a darshini, one person pours the batter, the tawa cooks it, and another puts it on a plate. Each step takes what the last one made.</p>
+  <div class="flow">
+    <div class="fbox accent"><div class="flabel">prompt</div><p>Fills the blanks: item and offer go into the message.</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><div class="flabel">model</div><p>Gemini reads the filled prompt and writes a reply.</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">StrOutputParser</div><p>Keeps only the plain text of the reply.</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>A chain</b> is steps joined with <span class="mono">|</span>. A <b>prompt template</b> is a prompt with blanks in <span class="mono">{curly brackets}</span>, filled in each time you run it.</p></div>
+</section>
+
+<!-- STEP 1 CODE -->
+<section class="slide tall tallest fullcode" data-part="1" data-title="Step 1: first chain">
+  <div class="kicker">PART 1 · STEP 1 · 01_first_chain.py</div>
+  <h1 class="title small">Your First Chain</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">01_first_chain.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python"># Step 1: a prompt with blanks in {curly brackets}, filled in later.
+prompt = ChatPromptTemplate.from_template(
+    "Write a short WhatsApp offer message for Cauvery Fresh, a grocery shop. "
+    "Item: {item}. Offer: {offer}. "
+    "Use simple English, at most 3 lines, and no emojis."
+)
+
+# See what the prompt step makes on its own.
+filled = prompt.invoke({"item": "Sona Masoori rice", "offer": "Rs 5 off per kg this Sunday"})
+print("The filled prompt:\n", filled.to_string(), "\n")
+
+# The chain: prompt -&gt; Gemini -&gt; plain text.
+chain = prompt | model | StrOutputParser()
+
+print(chain.invoke({"item": "Sona Masoori rice", "offer": "Rs 5 off per kg this Sunday"}))
+print("---")
+print(chain.invoke({"item": "filter coffee powder", "offer": "buy 2, get 1 free"}))</code></pre>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>One chain, used twice.</b> Only the values in <span class="mono">invoke({...})</span> change. That's the whole point: write the flow once, run it for any item.</p></div>
+</section>
+
+<!-- STEP 1 RUN -->
+<section class="slide" data-part="1" data-title="Step 1: run it">
+  <div class="kicker">PART 1 · STEP 1 · RUN IT</div>
+  <h1 class="title small">What the Prompt Step Makes</h1>
+  <p class="body-text">Run <span class="mono">python 01_first_chain.py</span>. The first thing it prints needs no AI: it's the prompt template with its blanks filled in.</p>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">output, first part</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">The filled prompt:
+ Human: Write a short WhatsApp offer message for Cauvery Fresh, a grocery shop. Item: Sona Masoori rice. Offer: Rs 5 off per kg this Sunday. Use simple English, at most 3 lines, and no emojis.</div></div>
+  <div class="real">Real output. This part runs without calling Gemini.</div>
+  <div class="callout"><span class="icon">→</span><p><b>After it, you'll see two offer messages from Gemini,</b> one for rice and one for coffee powder, split by <span class="mono">---</span>. Yours will be worded differently from your neighbour's.</p></div>
+</section>
+
+<!-- YOUR TURN 1 -->
+<section class="slide" data-part="1" data-title="Your turn: your own offer">
+  <div class="kicker">PART 1 · YOUR TURN 1 · 8 MINUTES</div>
+  <h1 class="title small">Make the Offer Machine Yours</h1>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>Change the second <span class="mono">invoke</span> to your own item and offer, such as <b>Mysuru Pak, 10% off for Deepavali</b>. Run it.</li>
+      <li>Add a new blank: put <span class="mono">Tone: {tone}.</span> into the prompt. Run it <b>without</b> changing the <span class="mono">invoke</span> lines. Read the error.</li>
+      <li>Now add <span class="mono">"tone": "festive"</span> to each <span class="mono">invoke({...})</span>. Run it again. Try <span class="mono">"urgent"</span> too.</li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">CHECK</div><p>Step 2: <button class="reveal" type="button" data-answer="KeyError: Input to ChatPromptTemplate is missing variables {'tone'}. Every blank in the prompt needs a value in invoke, with exactly the same name.">what error did you see?</button></p></div>
+</section>
+
+<!-- TWO STEPS IDEA -->
+<section class="slide" data-part="1" data-title="Two steps, one flow">
+  <div class="kicker">PART 1 · TWO STEPS</div>
+  <h1 class="title small">An Angry Customer Needs Two Jobs Done</h1>
+  <p class="body-text">A long, angry WhatsApp message arrives. First understand it, then reply. One step's answer feeds the next, like two AI boxes in a row in n8n.</p>
+  <div class="flow">
+    <div class="fbox"><div class="flabel">complaint</div><p>"I ordered 5 kg rice and got only 4 kg. Second time!..."</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">summary_chain</div><p>Sums it up in one line: what went wrong, how upset they are.</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">reply_chain</div><p>Writes a polite reply from the summary.</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>Why not one big prompt?</b> Small steps are easier to check. You can print the summary, and fix or reuse one step without touching the other.</p></div>
+</section>
+
+<!-- STEP 2 CODE A -->
+<section class="slide tall tallest fullcode" data-part="1" data-title="Step 2: two chains">
+  <div class="kicker">PART 1 · STEP 2 · 02_two_step_chain.py</div>
+  <h1 class="title small">Two Small Chains</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">02_two_step_chain.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">summary_prompt = ChatPromptTemplate.from_template(
+    "Sum up this customer complaint in one line: "
+    "what went wrong, and how upset the customer is.\n\nComplaint: {complaint}"
+)
+reply_prompt = ChatPromptTemplate.from_template(
+    "You work at Cauvery Fresh, a grocery shop. Using this summary of a complaint, "
+    "write a polite reply to the customer in at most 4 lines. "
+    "Say sorry and offer one clear next step.\n\nSummary: {summary}"
+)
+
+summary_chain = summary_prompt | model | StrOutputParser()
+reply_chain = reply_prompt | model | StrOutputParser()</code></pre>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>The same pattern as Step 1, twice.</b> Notice the blanks: <span class="mono">{complaint}</span> in the first prompt, <span class="mono">{summary}</span> in the second.</p></div>
+</section>
+
+<!-- STEP 2 CODE B -->
+<section class="slide tall tallest fullcode" data-part="1" data-title="Step 2: join them">
+  <div class="kicker">PART 1 · STEP 2 · JOIN THEM</div>
+  <h1 class="title small">One by One, Then as One Flow</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">02_two_step_chain.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">complaint = (
+    "I ordered 5 kg rice yesterday and got only 4 kg. This is the second time! "
+    "Guests are coming tonight and now I have to go to another shop."
+)
+
+# Way 1: run the steps one by one, so you can see the middle.
+summary = summary_chain.invoke({"complaint": complaint})
+print("Step 1, summary:", summary, "\n")
+reply = reply_chain.invoke({"summary": summary})
+print("Step 2, reply:", reply, "\n")
+
+# Way 2: join both chains into one flow. Step 1's answer fills {summary}.
+full_chain = {"summary": summary_chain} | reply_chain
+
+print("One flow, new complaint:")
+print(full_chain.invoke({"complaint": "The milk delivered this morning was sour."}))</code></pre>
+  </div>
+  <div class="card" style="margin-top:4px;"><div class="tag">{"summary": summary_chain}</div><p>Means: run <span class="mono">summary_chain</span>, and put its answer into the blank called <span class="mono">summary</span>. That's exactly what <span class="mono">reply_chain</span> needs next.</p></div>
+</section>
+
+<!-- YOUR TURN 2 -->
+<section class="slide" data-part="1" data-title="Your turn: a third step">
+  <div class="kicker">PART 1 · YOUR TURN 2 · 10 MINUTES</div>
+  <h1 class="title small">Add a Third Step: an SMS</h1>
+  <p class="body-text">The owner wants the reply as one SMS too. Add a step after the reply.</p>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>Run <span class="mono">python 02_two_step_chain.py</span>. Read the summary in the middle. Does it catch how upset the customer is?</li>
+      <li>At the end of the file, write <span class="mono">sms_prompt</span>: <b>"Turn this reply into one SMS under 160 characters: {reply}"</b>, and make <span class="mono">sms_chain</span> the same way as the others.</li>
+      <li>Join it after the full flow, so the reply fills <span class="mono">{reply}</span>. Run it on a new complaint of your own.</li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">CHECK</div><p><button class="reveal" type="button" data-answer='three_steps = {"reply": full_chain} | sms_chain, then print(three_steps.invoke({"complaint": "..."}))'>Show the joining line</button> Careful: two <span class="mono">{...}</span> blocks joined with <span class="mono">|</span> become one Python dictionary, not two steps.</p></div>
+</section>
+
+<!-- MEMORY HOOK -->
+<section class="slide" data-part="2" data-title="Why Gemini forgets">
+  <div class="kicker">PART 2 · MEMORY</div>
+  <h1 class="title small">Every Call Goes to a New Person</h1>
+  <p class="body-text lead">Call a helpline twice, and the second person has no idea what you told the first. Unless they read the notes from your last call.</p>
+  <div class="grid2">
+    <div class="card"><div class="tag">WITHOUT MEMORY</div><h3>Each question starts fresh</h3><p>"I'm Kavya." Then: "What's my name?" Gemini can't know. It never saw the first message.</p></div>
+    <div class="card accent"><div class="tag">WITH MEMORY</div><h3>Send the old chat along</h3><p>We keep every question and answer in a list, and send the whole list with each new question.</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>Memory is just a list of earlier messages.</b> Gemini itself remembers nothing between calls. Your first agent's chat worked the same way.</p></div>
+</section>
+
+<!-- STEP 3 CODE -->
+<section class="slide tall tallest fullcode" data-part="2" data-title="Step 3: a slot for the chat">
+  <div class="kicker">PART 2 · STEP 3 · 03_memory.py</div>
+  <h1 class="title small">A Slot for the Old Chat</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">03_memory.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python"># MessagesPlaceholder("history") is a slot where the earlier chat goes.
+prompt = ChatPromptTemplate.from_messages([
+    ("system", "You are the friendly helper at Cauvery Fresh, a grocery shop. Answer in at most 2 lines."),
+    MessagesPlaceholder("history"),
+    ("human", "{question}"),
+])
+chain = prompt | model | StrOutputParser()</code></pre>
+  </div>
+  <div class="card" style="margin-top:10px;"><div class="tag">MessagesPlaceholder</div><p>A slot in the prompt where the earlier chat goes, between the shop's rules (the <span class="mono">system</span> message) and the new question.</p></div>
+</section>
+
+<!-- STEP 3 CODE B -->
+<section class="slide tall tallest fullcode" data-part="2" data-title="Step 3: fill the memory">
+  <div class="kicker">PART 2 · STEP 3 · FILL THE MEMORY</div>
+  <h1 class="title small">Save Both Sides After Every Answer</h1>
+  <p class="body-text">The first half of the file sends an empty list every time. This half keeps adding to the list.</p>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">03_memory.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">print("--- With memory ---")
+history = []
+for question in questions:
+    answer = chain.invoke({"history": history, "question": question})
+    print("You:", question)
+    print("Gemini:", answer, "\n")
+    # Save both sides of the chat, so the next question can see them.
+    history.append(HumanMessage(question))
+    history.append(AIMessage(answer))
+
+print(f"The memory now holds {len(history)} messages.")</code></pre>
+  </div>
+</section>
+
+<!-- STEP 3 RUN -->
+<section class="slide" data-part="2" data-title="Step 3: run it">
+  <div class="kicker">PART 2 · STEP 3 · RUN IT</div>
+  <h1 class="title small">Same Questions, Different Answers</h1>
+  <p class="body-text">Run <span class="mono">python 03_memory.py</span>. Both halves ask the same two questions:</p>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">the two questions</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">Hi, I'm Kavya. I'm making bisi bele bath for 4 people tonight.
+What is my name, and what am I cooking?</div></div>
+  <div class="grid2" style="margin-top:12px;">
+    <div class="card"><div class="tag">LOOK FOR: WITHOUT MEMORY</div><p>Gemini says it doesn't know your name or what you're cooking.</p></div>
+    <div class="card accent"><div class="tag">LOOK FOR: WITH MEMORY</div><p>Gemini answers Kavya and bisi bele bath. The last line says the memory holds 4 messages.</p></div>
+  </div>
+</section>
+
+<!-- YOUR TURN 3 -->
+<section class="slide" data-part="2" data-title="Your turn: memory">
+  <div class="kicker">PART 2 · YOUR TURN 3 · 8 MINUTES</div>
+  <h1 class="title small">Test the Memory</h1>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>Add a third question to <span class="mono">questions</span>: <b>"How much rice should I buy for that?"</b> Run it. Does Gemini use the "4 people" from the first message?</li>
+      <li>After the loop, add <span class="mono">print(history)</span>. Find your questions and Gemini's answers in the list.</li>
+      <li>Long chats cost more, because the whole list is sent every time. Inside the loop, after the two <span class="mono">append</span> lines, add <span class="mono">history = history[-2:]</span> to keep only the last question and answer. Run it. What does Gemini forget now?</li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">CHECK</div><p>Step 3: <button class="reveal" type="button" data-answer="Only the second question and its answer are left, as print(history) shows. Anything that was only in Kavya's first message is gone, so Gemini can't use it. Keeping only the last few messages is the simplest memory limit.">what was forgotten?</button></p></div>
+</section>
+
+<!-- TOOL CALLING IDEA -->
+<section class="slide" data-part="3" data-title="Tool calling">
+  <div class="kicker">PART 3 · TOOL CALLING</div>
+  <h1 class="title small">Gemini Writes a Chit, the Shop Boy Checks</h1>
+  <p class="body-text">Gemini can't see Cauvery Fresh's order book, and it can't run code. So it does what a cashier does: writes a chit, and someone else checks the register.</p>
+  <div class="flow">
+    <div class="fbox accent"><div class="flabel">1. Gemini asks</div><p>"Please run check_order with order_id = CF102."</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><div class="flabel">2. Your code runs it</div><p>Looks up CF102: out for delivery, by 6 pm.</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">3. Gemini answers</div><p>Reads the result and replies to the customer in plain words.</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>Tool calling</b> is this back and forth. OpenAI, Gemini and others all work this way. Your first agent did it too, but hidden. Today we watch each step.</p></div>
+</section>
+
+<!-- SHOP TOOLS -->
+<section class="slide tall tallest fullcode" data-part="3" data-title="The shop's tools">
+  <div class="kicker">PART 3 · shop_tools.py</div>
+  <h1 class="title small">Two Tools for the Support Helper</h1>
+  <p class="body-text"><span class="mono">ORDERS</span> at the top of the file is a made-up order book: CF101, CF102 and CF103. Files 04 to 06 import the tools.</p>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">shop_tools.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">@tool
+def check_order(order_id: str) -&gt; str:
+    """Check the status and items of a Cauvery Fresh order, using its order number, like CF101."""
+    print(f"  [tool] check_order ran with order_id={order_id}")
+    order_id = order_id.upper().strip()
+    status = ORDERS.get(order_id)
+    if status is None:
+        return f"No order {order_id} found. Order numbers look like CF101."
+    return f"Order {order_id} is {status}"</code></pre>
+  </div>
+  <div class="card" style="margin-top:10px;"><div class="tag">raise_complaint(order_id, problem)</div><p>The second tool, built the same way, a little further down the file. It saves the problem and returns a ticket number, such as <span class="mono">TKT-101</span>.</p></div>
+</section>
+
+<!-- STEP 4 CODE -->
+<section class="slide tall tallest fullcode" data-part="3" data-title="Step 4: see the tool call">
+  <div class="kicker">PART 3 · STEP 4 · 04_see_tool_call.py</div>
+  <h1 class="title small">Watch Each Step of a Tool Call</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">04_see_tool_call.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python"># Tell Gemini which tools exist: their names, descriptions and inputs.
+model_with_tools = model.bind_tools([check_order])
+
+question = "Where is my order CF102?"
+print("You:", question, "\n")
+messages = [HumanMessage(question)]
+
+# 1. Gemini reads the question and decides whether it needs a tool.
+reply = model_with_tools.invoke(messages)
+if not reply.tool_calls:
+    sys.exit(f"Gemini answered without a tool: {reply.text}")
+
+call = reply.tool_calls[0]
+print("1. Gemini asks for a tool:", call["name"], "with", call["args"])
+
+# 2. Our code runs the tool. invoke(call) gives back a tool message.
+tool_result = check_order.invoke(call)
+print("2. Our code ran it and got:", tool_result.content)
+
+# 3. Send the whole chat back, with the tool's result, for the final answer.
+messages.extend([reply, tool_result])
+final = model_with_tools.invoke(messages)
+print("\n3. Gemini's answer:", final.text)</code></pre>
+  </div>
+</section>
+
+<!-- STEP 4 RUN -->
+<section class="slide" data-part="3" data-title="Step 4: run it">
+  <div class="kicker">PART 3 · STEP 4 · RUN IT</div>
+  <h1 class="title small">Three Steps, Printed</h1>
+  <p class="body-text">Run <span class="mono">python 04_see_tool_call.py</span>. You should see lines like these:</p>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">output shape</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">You: Where is my order CF102?
+
+1. Gemini asks for a tool: check_order with {'order_id': 'CF102'}
+  [tool] check_order ran with order_id=CF102
+2. Our code ran it and got: Order CF102 is out for delivery, arriving by 6 pm today: 1 kg dal, 500 g tea
+
+3. Gemini's answer: &lt;a short reply about CF102&gt;</div></div>
+  <div class="stub">Tested with a stand-in for Gemini. Gemini's answer in step 3 will be worded differently.</div>
+  <div class="callout"><span class="icon">→</span><p><b>Gemini only asked.</b> Your code ran <span class="mono">check_order</span>. Gemini can only request the tools you list, and your code decides what each tool is allowed to do.</p></div>
+</section>
+
+<!-- OPENAI -->
+<section class="slide" data-part="3" data-title="OpenAI does the same">
+  <div class="kicker">PART 3 · OTHER AIs</div>
+  <h1 class="title small">OpenAI Tool Calling Is the Same Idea</h1>
+  <p class="body-text">With OpenAI, only the model line changes. Your tools and the three steps stay the same. Not run in class: it needs the <span class="mono">langchain-openai</span> library and an OpenAI key.</p>
+  <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">OpenAI version (not run)</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">from langchain_openai import ChatOpenAI
+
+model = ChatOpenAI(model=os.getenv("OPENAI_MODEL"), api_key=os.getenv("OPENAI_API_KEY"), timeout=60)
+model_with_tools = model.bind_tools([check_order])   # same line as before</div></div>
+  <div class="callout"><span class="icon">→</span><p><b>LangChain hides the paperwork.</b> Each AI sends its tool request in its own format. LangChain turns them all into the same <span class="mono">reply.tool_calls</span>, with a <span class="mono">name</span> and <span class="mono">args</span>, like the switchboard idea from <span class="mono">llm.py</span>.</p></div>
+</section>
+
+<!-- STEP 5 -->
+<section class="slide tall tallest fullcode" data-part="3" data-title="Step 5: support agent">
+  <div class="kicker">PART 3 · STEP 5 · 05_support_agent.py</div>
+  <h1 class="title small">An Agent Does the Loop for You</h1>
+  <p class="body-text">Like your first agent, plus one new line: the <b>checkpointer</b>, which saves each conversation.</p>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">05_support_agent.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">agent = create_agent(
+    model=model,
+    tools=[check_order, raise_complaint],
+    system_prompt=(
+        "You are the customer support helper at Cauvery Fresh, a grocery shop. "
+        "Always use check_order for questions about an order. Never guess. "
+        "If an order has a problem, use raise_complaint and tell the customer the ticket number. "
+        "If there is no order number, ask for it. "
+        "Reply politely in simple English, in at most 3 lines."
+    ),
+    checkpointer=InMemorySaver(),  # the memory: one saved chat per thread_id
+)</code></pre>
+  </div>
+</section>
+
+<!-- STEP 5 B -->
+<section class="slide tall tallest fullcode" data-part="3" data-title="Step 5: one memory each">
+  <div class="kicker">PART 3 · STEP 5 · ONE MEMORY EACH</div>
+  <h1 class="title small">The Customer's Name Picks the Memory</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">05_support_agent.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">def ask(customer, message):
+    """Send one message from one customer. Their name picks their memory."""
+    print(f"{customer}: {message}")
+    result = agent.invoke(
+        {"messages": [{"role": "user", "content": message}]},
+        config={"configurable": {"thread_id": customer}},
+    )
+    print("Agent:", result["messages"][-1].text, "\n")
+
+
+ask("Kavya", "Hi, where is my order CF102?")
+ask("Ravi", "My order CF101 came, but the oil packet was leaking.")
+ask("Kavya", "Which order did I ask about, and when will it come?")</code></pre>
+  </div>
+  <div class="card" style="margin-top:10px;"><div class="tag">thread_id</div><p>A name for one conversation. The checkpointer keeps a separate memory for each one, so Kavya's chat never mixes with Ravi's. We only send the new message: the agent adds the old ones itself.</p></div>
+</section>
+
+<!-- STEP 5 RUN -->
+<section class="slide" data-part="3" data-title="Step 5: run it">
+  <div class="kicker">PART 3 · STEP 5 · RUN IT</div>
+  <h1 class="title small">Two Customers, Two Memories</h1>
+  <p class="body-text">Run <span class="mono">python 05_support_agent.py</span>. Three messages arrive, Kavya's second one after Ravi's.</p>
+  <table class="cmp">
+    <thead><tr><th>Who</th><th>Message</th><th>Look for</th></tr></thead>
+    <tbody>
+      <tr><td>Kavya</td><td>Where is my order CF102?</td><td>A <span class="mono">[tool] check_order</span> line, then "by 6 pm"</td></tr>
+      <tr><td>Ravi</td><td>CF101 came, but the oil packet was leaking.</td><td>A <span class="mono">[tool] raise_complaint</span> line, and a ticket number such as <span class="mono">TKT-101</span></td></tr>
+      <tr><td>Kavya</td><td>Which order did I ask about?</td><td>CF102, remembered from her own chat, not Ravi's</td></tr>
+    </tbody>
+  </table>
+  <div class="stub">Tested with a stand-in for Gemini: Kavya's memory held only her own messages. Gemini's wording will vary.</div>
+</section>
+
+<!-- YOUR TURN 4 -->
+<section class="slide" data-part="3" data-title="Your turn: chat with it">
+  <div class="kicker">PART 3 · YOUR TURN 4 · 10 MINUTES</div>
+  <h1 class="title small">Be the Customer</h1>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>Run <span class="mono">python 06_chat_with_support.py</span> and type your name. Ask: <b>"Where is CF103?"</b></li>
+      <li>Report a problem: <b>"CF101 is missing the rice."</b> Did you get a ticket number?</li>
+      <li>Ask <b>"Where is my order?"</b> with no number. Then ask about <b>CF999</b>, which doesn't exist. Did it guess, or ask you?</li>
+      <li>Type <span class="mono">switch</span>, give a new name, and ask <b>"What did I ask before?"</b> Then switch back to your first name and ask again.</li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">WHAT TO NOTICE</div><p>Watch the <span class="mono">[tool]</span> lines: they show what the agent decided to do. <button class="reveal" type="button" data-answer="The new name starts with an empty memory. Your first name still has its whole chat, because each name is a separate thread_id.">What happened after switch?</button></p></div>
+</section>
+
+<!-- YOUR TURN 5 -->
+<section class="slide" data-part="3" data-title="Your turn: add a tool">
+  <div class="kicker">PART 3 · YOUR TURN 5 · 10 MINUTES</div>
+  <h1 class="title small">Give the Agent a New Tool</h1>
+  <p class="body-text">Customers keep asking about delivery charges. Teach the helper to answer.</p>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>In <span class="mono">shop_tools.py</span>, add a tool <span class="mono">delivery_charge(pin_code: str)</span>. Return <b>"Free delivery"</b> if the PIN code starts with <span class="mono">570</span> (Mysuru), and <b>"Delivery costs Rs 40"</b> for any other.</li>
+      <li>Give it a clear docstring. Gemini reads it to decide when to use the tool.</li>
+      <li>In <span class="mono">06_chat_with_support.py</span>, import it and add it to <span class="mono">tools=[...]</span>.</li>
+      <li>Ask: <b>"How much is delivery to 570001?"</b> and then <b>"And to 560011?"</b></li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">CHECK</div><p><button class="reveal" type="button" data-answer='@tool, then def delivery_charge(pin_code: str) -> str: with the docstring """Get the Cauvery Fresh delivery charge for a PIN code.""", then: if pin_code.startswith("570"): return "Free delivery", else return "Delivery costs Rs 40".'>Show the tool</button> You didn't change the agent's loop at all, only its list of tools.</p></div>
+</section>
+
+<!-- CHAIN VS AGENT -->
+<section class="slide" data-part="3" data-title="Chain or agent?">
+  <div class="kicker">PART 3 · CHOOSE WISELY</div>
+  <h1 class="title small">Chain or Agent?</h1>
+  <table class="cmp">
+    <thead><tr><th></th><th>Chain</th><th>Agent</th></tr></thead>
+    <tbody>
+      <tr><td>Who decides the steps?</td><td>You, when you write the code</td><td>Gemini, while it runs</td></tr>
+      <tr><td>Same input, same steps?</td><td>Yes, every time</td><td>Not always</td></tr>
+      <tr><td>AI calls</td><td>One per step, known in advance</td><td>As many as it needs</td></tr>
+      <tr><td>Good for</td><td>Fixed jobs: offer messages, complaint replies</td><td>Open questions that may need tools: support chats</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><span class="icon">→</span><p><b>Start with a chain.</b> Use an agent only when the steps really depend on what the customer says.</p></div>
+</section>
+
+<!-- TROUBLESHOOTING -->
+<section class="slide" data-part="3" data-title="When it goes wrong">
+  <div class="kicker">WHEN IT GOES WRONG</div>
+  <h1 class="title small">Read the Last Line of the Error</h1>
+  <table class="cmp">
+    <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td class="tname err">No GEMINI_API_KEY found</td><td><span class="mono">.env</span> is missing from this folder, or it's named <span class="mono">.env.txt</span></td></tr>
+      <tr><td class="tname err">API key not valid</td><td>Copy the key into <span class="mono">.env</span> again, with no spaces or quotes, or create a new one</td></tr>
+      <tr><td class="tname warn">KeyError ... missing variables</td><td>A <span class="mono">{blank}</span> in the prompt has no value in <span class="mono">invoke</span>. Check the names match</td></tr>
+      <tr><td class="tname warn">404 or model not found</td><td>Set <span class="mono">GEMINI_MODEL</span> to the model that worked in Session 1</td></tr>
+      <tr><td class="tname warn">429 or quota</td><td>Wait a minute. Every step and every tool call is a separate request</td></tr>
+      <tr><td class="tname warn">No [tool] lines</td><td>Gemini answered without a tool. Make the docstring and system prompt clearer</td></tr>
+      <tr><td class="tname err">ModuleNotFoundError</td><td>Activate <span class="mono">.venv</span>, then run <span class="mono">pip install -r requirements.txt</span></td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- RECAP -->
+<section class="slide" data-part="0" data-title="Recap">
+  <div class="kicker">WRAP-UP</div>
+  <h1 class="title small">What to Remember</h1>
+  <ol class="habits">
+    <li><b>A chain is steps joined with <span class="mono">|</span>:</b> prompt, then model, then clean text. Like boxes and lines in n8n.</li>
+    <li><b>Small steps beat one big prompt.</b> <span class="mono">{"summary": summary_chain}</span> feeds one step's answer into the next.</li>
+    <li><b>Memory is a list of earlier messages,</b> sent again each time. Trim it to keep chats cheap.</li>
+    <li><b>In tool calling, the AI only asks.</b> Your code runs the tool and sends the result back.</li>
+    <li><b>An agent does that loop for you,</b> and a <span class="mono">thread_id</span> gives each customer their own memory.</li>
+  </ol>
+</section>
+
+<!-- PRACTICE -->
+<section class="slide" data-part="0" data-title="Practice">
+  <div class="kicker">PRACTICE BEFORE NEXT SESSION</div>
+  <h1 class="title small">A Review Reply Flow</h1>
+  <p class="body-text">Cauvery Fresh gets Google reviews every day. Build a flow that replies to them.</p>
+  <div class="task">
+    <div class="tag">DO THIS</div>
+    <ol>
+      <li>Copy <span class="mono">02_two_step_chain.py</span> to <span class="mono">review_flow.py</span>.</li>
+      <li>Step 1: <b>"Is this review happy, unhappy or mixed? Reply with one word: {review}"</b></li>
+      <li>Step 2: write a thank-you reply for a happy review, or an apology with a phone number to call for an unhappy one. Use both <span class="mono">{review}</span> and <span class="mono">{mood}</span>. Run the steps one by one, as in Way 1, so you can pass both values.</li>
+      <li>Run it on three reviews of your own: one happy, one unhappy and one mixed.</li>
+      <li><b>Bonus:</b> add a <span class="mono">check_stock(item)</span> tool to the support agent, with a small made-up stock list.</li>
+    </ol>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>Next session:</b> your helper answers from the shop's own documents, like its price list and return rules, instead of only what Gemini already knows.</p></div>
+</section>
+
+</main>
+
+<div class="rail" id="rail"></div>
+<button class="navbtn prev" id="btnPrev" type="button" aria-label="Previous slide">←</button>
+<button class="navbtn next" id="btnNext" type="button" aria-label="Next slide">→</button>
+<div class="counter" id="counter"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length, idx = 0;
+  var rail = document.getElementById('rail');
+  var progressTop = document.getElementById('progressTop');
+  var counter = document.getElementById('counter');
+  var partColor = {'1':'var(--teal)','2':'var(--amber)','3':'var(--blue)','0':'var(--violet)'};
+  var lastPart = null;
+
+  slides.forEach(function(slide, i){
+    var part = slide.getAttribute('data-part');
+    if(lastPart !== null && lastPart !== part){
+      var gap = document.createElement('div');
+      gap.className = 'gap';
+      rail.appendChild(gap);
+    }
+    var dot = document.createElement('div');
+    dot.className = 'dot' + (part !== '0' ? ' p' + part : '');
+    dot.dataset.index = i;
+    dot.title = slide.getAttribute('data-title') || ('Slide ' + (i + 1));
+    dot.tabIndex = 0;
+    dot.setAttribute('role', 'button');
+    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1) + ': ' + dot.title);
+    dot.addEventListener('click', function(){ goTo(i); });
+    dot.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ goTo(i); } });
+    rail.appendChild(dot);
+    lastPart = part;
+  });
+  var dots = rail.querySelectorAll('.dot');
+
+  function render(){
+    slides.forEach(function(slide, i){ slide.classList.toggle('active', i === idx); });
+    dots.forEach(function(dot, i){ dot.classList.toggle('active', i === idx); });
+    progressTop.style.width = (total > 1 ? (idx / (total - 1)) * 100 : 0) + '%';
+    progressTop.style.background = partColor[slides[idx].getAttribute('data-part')] || 'var(--teal)';
+    counter.textContent = String(idx + 1).padStart(2, '0') + ' / ' + total;
+    slides[idx].scrollTop = 0;
+  }
+  function goTo(i){ idx = Math.max(0, Math.min(total - 1, i)); render(); }
+  function next(){ goTo(idx + 1); }
+  function prev(){ goTo(idx - 1); }
+
+  document.getElementById('btnNext').addEventListener('click', next);
+  document.getElementById('btnPrev').addEventListener('click', prev);
+  document.getElementById('czLeft').addEventListener('click', prev);
+  document.getElementById('czRight').addEventListener('click', next);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown'){ next(); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ prev(); }
+    else if(e.key === 'Home'){ goTo(0); }
+    else if(e.key === 'End'){ goTo(total - 1); }
+    else if(e.key === ' ' && !e.target.closest('button, [role="button"]')){ e.preventDefault(); next(); }
+  });
+
+  function fallbackCopy(text){
+    var area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var box = btn.closest('.code-box');
+      var content = box.querySelector('.code-content') || box.querySelector('pre');
+      var text = content ? content.innerText : '';
+      function done(){
+        btn.textContent = 'Copied';
+        setTimeout(function(){ btn.textContent = 'Copy'; }, 1300);
+      }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    });
+  });
+
+  document.querySelectorAll('.reveal').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      btn.textContent = btn.dataset.answer;
+      btn.classList.add('shown');
+    });
+  });
+
+  var startX = null;
+  document.addEventListener('touchstart', function(e){ startX = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(startX === null){ return; }
+    var moved = e.changedTouches[0].clientX - startX;
+    if(Math.abs(moved) > 60){ if(moved < 0){ next(); } else { prev(); } }
+    startX = null;
+  }, {passive:true});
+
+  render();
+  if(window.Prism){ Prism.highlightAll(); }
+})();
+</script>
+</body>
+</html>
