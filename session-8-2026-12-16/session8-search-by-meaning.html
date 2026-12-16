@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Search by Meaning</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css">
+<style>
+:root{
+  --bg:#0a0b0f;
+  --bg2:#0d0f15;
+  --surface:#131620;
+  --surface2:#171b28;
+  --border:#242a3a;
+  --border-soft:#1b2030;
+  --text:#eceef4;
+  --text-dim:#9298ac;
+  --text-faint:#5a6079;
+  --teal:#5eead4;
+  --teal-dim:rgba(94,234,212,.10);
+  --teal-line:rgba(94,234,212,.35);
+  --amber:#f0a34e;
+  --amber-dim:rgba(240,163,78,.10);
+  --amber-line:rgba(240,163,78,.35);
+  --blue:#6ea8fe;
+  --blue-dim:rgba(110,168,254,.10);
+  --blue-line:rgba(110,168,254,.35);
+  --red:#f2555a;
+  --red-dim:rgba(242,85,90,.12);
+  --violet:#b3a1ff;
+  --violet-dim:rgba(179,161,255,.10);
+  --accent:var(--teal);
+  --accent-dim:var(--teal-dim);
+  --accent-line:var(--teal-line);
+  --font-d:'Space Grotesk',sans-serif;
+  --font-b:'Inter',sans-serif;
+  --font-m:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-b);height:100%;overflow:hidden;}
+body{background-image:radial-gradient(circle at 15% 8%, rgba(94,234,212,.05), transparent 40%),radial-gradient(circle at 85% 92%, rgba(110,168,254,.05), transparent 40%);}
+
+.deck{position:relative;width:100vw;height:100vh;overflow:hidden;}
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:6.5vh 9vw 11vh 9vw;
+  opacity:0;visibility:hidden;
+  transform:translateY(10px);
+  transition:opacity .38s ease, transform .38s ease;
+  overflow-y:auto;
+}
+.slide.active{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;}
+.slide[data-part="1"]{--accent:var(--teal);--accent-dim:var(--teal-dim);--accent-line:var(--teal-line);}
+.slide[data-part="2"]{--accent:var(--amber);--accent-dim:var(--amber-dim);--accent-line:var(--amber-line);}
+.slide[data-part="3"]{--accent:var(--blue);--accent-dim:var(--blue-dim);--accent-line:var(--blue-line);}
+.slide[data-part="0"]{--accent:var(--violet);--accent-dim:var(--violet-dim);--accent-line:rgba(179,161,255,.35);}
+
+.kicker{
+  font-family:var(--font-m);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;
+}
+.kicker::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;flex:none;box-shadow:0 0 10px var(--accent);}
+
+h1.title{font-family:var(--font-d);font-weight:700;font-size:clamp(28px,4.2vw,50px);line-height:1.1;margin:0 0 16px 0;letter-spacing:-.01em;max-width:22ch;}
+h2.subtitle{font-family:var(--font-b);font-weight:400;font-size:clamp(15px,1.7vw,19px);color:var(--text-dim);line-height:1.55;max-width:58ch;margin:0 0 30px 0;}
+.sr{font-family:var(--font-m);font-size:13px;color:var(--text-faint);margin-top:2px;}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:8px;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;}
+.card.accent{border-color:var(--accent-line);background:linear-gradient(180deg, var(--accent-dim), transparent 60%),var(--surface);}
+.card h3{font-family:var(--font-d);font-size:16.5px;margin:0 0 10px 0;color:var(--text);}
+.card p{font-size:14px;line-height:1.6;color:var(--text-dim);margin:0;}
+.card p+p{margin-top:8px;}
+.tag{display:inline-block;font-family:var(--font-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:20px;border:1px solid var(--accent-line);color:var(--accent);margin-bottom:12px;}
+.tag.warn{border-color:var(--red);color:var(--red);}
+
+.body-text{font-size:15.5px;line-height:1.7;color:var(--text-dim);max-width:76ch;}
+.body-text b, .body-text strong{color:var(--text);font-weight:600;}
+.body-text.lead{font-size:17px;color:#c3c7d6;max-width:80ch;}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.chip{font-family:var(--font-m);font-size:12px;padding:6px 12px;border-radius:20px;border:1px solid var(--border);color:var(--text-dim);background:var(--surface);}
+.chip.p1{border-color:var(--teal-line);color:var(--teal);}
+.chip.p2{border-color:var(--amber-line);color:var(--amber);}
+.chip.p3{border-color:var(--blue-line);color:var(--blue);}
+
+.agenda-list{list-style:none;margin:16px 0 0 0;padding:0;counter-reset:agenda;}
+.agenda-list li{counter-increment:agenda;font-size:13.5px;color:var(--text-dim);line-height:1.5;padding:9px 0;border-bottom:1px solid var(--border-soft);display:flex;gap:12px;align-items:baseline;}
+.agenda-list li:last-child{border-bottom:none;}
+.agenda-list li::before{content:counter(agenda, decimal-leading-zero);font-family:var(--font-m);font-size:11.5px;color:var(--accent);flex:none;width:20px;}
+
+/* pipeline / flow motif */
+.flow{display:flex;align-items:stretch;gap:14px;margin:26px 0;}
+.flow .fbox{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;}
+.flow .fbox.accent{border-color:var(--accent-line);background:linear-gradient(180deg, var(--accent-dim), transparent 60%),var(--surface);}
+.flow .farrow{display:flex;align-items:center;color:var(--text-faint);font-size:20px;flex:none;}
+.flow .fbox .flabel{font-family:var(--font-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+.flow .fbox p{font-size:13px;color:var(--text-dim);margin:0;line-height:1.5;}
+
+/* code / terminal boxes */
+.code-box{background:#0c0e14;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:14px;}
+.code-box .bar{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.bar .dots{display:flex;gap:6px;}
+.bar .dots span{width:9px;height:9px;border-radius:50%;background:var(--border);display:inline-block;}
+.bar .dots span:nth-child(1){background:#f2555a;opacity:.55;}
+.bar .dots span:nth-child(2){background:#f0a34e;opacity:.55;}
+.bar .dots span:nth-child(3){background:#5eead4;opacity:.55;}
+.bar .label{font-family:var(--font-m);font-size:11.5px;color:var(--text-faint);letter-spacing:.03em;}
+.copy-btn{font-family:var(--font-m);font-size:11px;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;transition:.15s;}
+.copy-btn:hover{color:var(--text);border-color:var(--accent-line);}
+.code-content{padding:15px 18px;font-family:var(--font-m);font-size:13px;line-height:1.6;color:#dfe3ee;white-space:pre-wrap;max-height:34vh;overflow-y:auto;}
+pre[class*="language-"]{margin:0;background:transparent!important;padding:15px 18px!important;font-size:12.5px!important;max-height:36vh;overflow:auto;line-height:1.55;}
+.code-box.small .code-content, .code-box.small pre{font-size:12px;}
+
+/* example / case card */
+.case{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:18px 22px;margin-top:6px;}
+.case .meta{font-family:var(--font-m);font-size:11px;color:var(--text-faint);letter-spacing:.04em;margin-bottom:10px;text-transform:uppercase;}
+.case p{font-size:14px;line-height:1.6;color:var(--text-dim);margin:0 0 10px 0;}
+.case p:last-child{margin-bottom:0;}
+.case .outcome{color:#c3c7d6;}
+.attrib{font-family:var(--font-m);font-size:11.5px;color:var(--text-faint);margin-top:12px;}
+
+/* table */
+table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px;}
+table.cmp th{font-family:var(--font-m);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);}
+table.cmp td{padding:10px 12px;border-bottom:1px solid var(--border-soft);color:var(--text-dim);line-height:1.5;}
+table.cmp tr:last-child td{border-bottom:none;}
+table.cmp td.tname{color:var(--text);font-weight:600;font-family:var(--font-m);font-size:12.5px;}
+
+/* callout */
+.callout{border:1px solid var(--accent-line);background:var(--accent-dim);border-radius:10px;padding:15px 20px;margin-top:16px;display:flex;gap:12px;align-items:flex-start;}
+.callout.danger{border-color:var(--red);background:var(--red-dim);}
+.callout .icon{font-size:16px;flex:none;margin-top:1px;}
+.callout p{font-size:13.5px;line-height:1.55;color:#dfe1ea;margin:0;}
+.callout b{color:var(--text);}
+
+.two-col-labels{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:6px;}
+.col-label{font-family:var(--font-m);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+
+/* footer / nav */
+.progress-top{position:fixed;top:0;left:0;height:3px;background:var(--accent, #5eead4);z-index:80;transition:width .35s ease, background .35s ease;box-shadow:0 0 8px var(--accent);}
+.rail{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:80;background:rgba(10,11,15,.55);padding:8px 14px;border-radius:30px;backdrop-filter:blur(6px);border:1px solid var(--border-soft);max-width:80vw;overflow-x:auto;}
+.rail .dot{width:7px;height:7px;border-radius:50%;background:#333850;cursor:pointer;transition:.2s;flex:none;}
+.rail .dot:hover{background:#555c78;}
+.rail .dot.active{background:var(--text);width:18px;border-radius:4px;}
+.rail .dot.p1.active{background:var(--teal);}
+.rail .dot.p2.active{background:var(--amber);}
+.rail .dot.p3.active{background:var(--blue);}
+.rail .gap{width:12px;}
+
+.navbtn{position:fixed;bottom:20px;z-index:80;background:var(--surface);border:1px solid var(--border);color:var(--text-dim);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:.15s;}
+.navbtn:hover{color:var(--text);border-color:var(--accent-line);}
+.navbtn.prev{left:24px;}
+.navbtn.next{right:24px;}
+.counter{position:fixed;bottom:32px;right:74px;z-index:80;font-family:var(--font-m);font-size:12px;color:var(--text-faint);}
+
+.clickzone{position:fixed;top:0;bottom:0;width:7vw;z-index:40;cursor:pointer;}
+.clickzone.left{left:0;}
+.clickzone.right{right:0;}
+
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+@media (max-width:900px){
+  .grid2,.two-col-labels{grid-template-columns:1fr;}
+  .grid3{grid-template-columns:1fr;}
+  .flow{flex-direction:column;}
+  .flow .farrow{transform:rotate(90deg);justify-content:center;padding:2px 0;}
+  .clickzone{width:10vw;}
+}
+
+/* Session 1 additions, built on the workshop deck styles */
+:root{--ok:#5eead4;--focus:#ffffff;}
+.slide{justify-content:safe center;}
+h1.title.small{font-size:clamp(26px,3.4vw,40px);max-width:none;}
+.mono{font-family:var(--font-m);color:var(--text);font-size:.92em;overflow-wrap:anywhere;}
+.body-text{font-size:17px;}
+.body-text.lead{font-size:18.5px;}
+.card p{font-size:15.5px;}
+.card h3{font-size:17.5px;}
+.flow .fbox p{font-size:15px;}
+.callout p{font-size:15.5px;}
+.agenda-list li{font-size:15.5px;}
+table.cmp{font-size:15px;}
+table.cmp td.tname{font-size:14px;overflow-wrap:anywhere;}
+table.cmp td.tname.ok{color:var(--ok);}
+table.cmp td.tname.warn{color:var(--amber);}
+table.cmp td.tname.err{color:var(--red);}
+table.cmp td.blank{font-family:var(--font-m);color:var(--text-faint);}
+.hint{text-transform:none;letter-spacing:0;color:var(--text-faint);}
+.code-content{font-size:14px;max-height:none;overflow-wrap:anywhere;}
+pre[class*="language-"]{font-size:14px!important;max-height:46vh;}
+.code-box.small .code-content,.code-box.small pre{font-size:13.5px!important;}
+.grid2.four{gap:14px;}
+.col-label.bad{color:var(--red);}
+.copy-btn{min-height:32px;}
+.reveal{font-family:var(--font-m);font-size:13.5px;color:var(--text);background:var(--surface2);border:1px solid var(--accent-line);border-radius:7px;padding:6px 12px;min-height:34px;cursor:pointer;text-align:left;}
+.reveal.shown{background:transparent;border-color:transparent;color:var(--accent);padding-left:0;cursor:default;}
+.task{background:var(--surface);border:1px solid var(--accent-line);border-radius:12px;padding:16px 20px;margin-top:16px;}
+.task .tag{margin-bottom:10px;text-transform:none;letter-spacing:.02em;font-size:12.5px;}
+.task .tag .mono{color:inherit;}
+.task ol{margin:0;padding-left:22px;}
+.task li{font-size:16px;line-height:1.55;color:var(--text-dim);margin-bottom:5px;}
+.task li:last-child{margin-bottom:0;}
+.task li b,.task p b{color:var(--text);}
+.task p{font-size:16px;line-height:1.55;color:var(--text-dim);margin:0;}
+.habits{margin:6px 0 0;padding-left:26px;max-width:80ch;}
+.habits li{font-size:19px;line-height:1.5;color:var(--text-dim);margin-bottom:14px;}
+.habits li b{color:var(--text);font-weight:600;}
+.navbtn{width:44px;height:44px;bottom:17px;}
+.counter{right:80px;}
+.rail .dot{position:relative;}
+.rail .dot::after{content:'';position:absolute;inset:-8px -2px;}
+button:focus-visible,.rail .dot:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+@media (max-height:800px){
+  .slide{padding:4vh 7vw 10vh;}
+  .kicker{margin-bottom:10px;}
+  h1.title.small{font-size:clamp(24px,3vw,33px);margin-bottom:10px;}
+  .body-text{font-size:16px;line-height:1.55;}
+  .body-text.lead{font-size:17px;}
+  .card{padding:14px 18px;}
+  .card p{font-size:15px;line-height:1.5;}
+  .callout{padding:11px 16px;margin-top:12px;}
+  .flow{margin:14px 0;}
+  table.cmp td{padding:7px 12px;}
+  .task{padding:12px 16px;margin-top:12px;}
+  .code-box{margin-top:10px;}
+  .code-content{padding:10px 14px;}
+  pre[class*="language-"]{padding:10px 14px!important;max-height:40vh;}
+  .habits li{font-size:18px;margin-bottom:10px;}
+}
+@media (max-width:900px){
+  .slide{padding:32px 16px 96px;}
+  table.cmp{display:block;overflow-x:auto;}
+  .clickzone{display:none;}
+  .counter{display:none;}
+}
+.slide.tall pre[class*="language-"]{max-height:54vh;}
+.slide.tallest pre[class*="language-"]{max-height:66vh;}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}
+</style>
+</head>
+<body>
+
+<div class="progress-top" id="progressTop" style="width:0%"></div>
+
+<div class="clickzone left" id="czLeft"></div>
+<div class="clickzone right" id="czRight"></div>
+
+<main class="deck" id="deck">
+
+<style>
+/* Session 8 additions (same as Session 7) */
+.stub{font-family:var(--font-m);font-size:12px;letter-spacing:.04em;color:var(--amber);margin-top:6px;}
+.real{font-family:var(--font-m);font-size:12px;letter-spacing:.04em;color:var(--ok);margin-top:6px;}
+.out .code-content{color:#dfe3ee;}
+.slide.fullcode pre[class*="language-"]{max-height:none!important;overflow:visible!important;}
+.slide.fullcode .code-content{max-height:none!important;}
+</style>
+
+<!-- TITLE -->
+<section class="slide" data-part="0" data-title="Title">
+  <div class="kicker">SESSION 8</div>
+  <h1 class="title">Search by Meaning</h1>
+  <h2 class="subtitle">A customer writes "my parcel has not reached yet". Your FAQ says "How do I track my order?". No word matches, but the meaning does. Today you build a search that finds answers by meaning.</h2>
+  <div class="chips">
+    <span class="chip p1">embeddings</span><span class="chip p1">similarity</span>
+    <span class="chip p2">semantic search</span><span class="chip p2">numpy</span>
+    <span class="chip p3">chunking</span><span class="chip p3">overlap</span>
+  </div>
+</section>
+
+<!-- AGENDA -->
+<section class="slide" data-part="0" data-title="Agenda">
+  <div class="kicker">TODAY'S SESSION</div>
+  <h1 class="title small">What We're Covering Today</h1>
+  <div class="grid3">
+    <div class="card" style="--accent:var(--teal);--accent-line:var(--teal-line);">
+      <div class="tag">PART 1 · MEANING AS NUMBERS</div>
+      <ol class="agenda-list">
+        <li>What an embedding is</li>
+        <li>Your first embedding</li>
+        <li>How close are two meanings?</li>
+      </ol>
+    </div>
+    <div class="card" style="--accent:var(--amber);--accent-line:var(--amber-line);">
+      <div class="tag">PART 2 · SEMANTIC SEARCH</div>
+      <ol class="agenda-list">
+        <li>Keyword search vs meaning</li>
+        <li>An FAQ search for the shop</li>
+        <li>Saying "not sure"</li>
+      </ol>
+    </div>
+    <div class="card" style="--accent:var(--blue);--accent-line:var(--blue-line);">
+      <div class="tag">PART 3 · CHUNKING</div>
+      <ol class="agenda-list">
+        <li>Why long pages are cut up</li>
+        <li>Three ways to cut</li>
+        <li>Which way finds the answer?</li>
+      </ol>
+    </div>
+  </div>
+  <p class="body-text" style="margin-top:22px;"><b>By the end of today,</b> you'll have a search box for the Cauvery Fresh FAQ that understands customers' own words, and a policy page cut into chunks that the search can point to.</p>
+</section>
+
+<!-- SETUP -->
+<section class="slide" data-part="0" data-title="Set up">
+  <div class="kicker">BEFORE WE START · 5 MINUTES</div>
+  <h1 class="title small">Get Your Setup Ready</h1>
+  <p class="body-text">Open a terminal in today's <span class="mono">code</span> folder. <b>No API key today:</b> the model runs on your own laptop.</p>
+  <div class="grid2">
+    <div>
+      <div class="col-label">Windows</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal</div><button class="copy-btn" type="button">Copy</button></div>
+        <div class="code-content">..\..\.venv\Scripts\activate
+pip install -r requirements.txt
+python 01_first_embedding.py</div>
+      </div>
+    </div>
+    <div>
+      <div class="col-label">Mac / Linux</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal</div><button class="copy-btn" type="button">Copy</button></div>
+        <div class="code-content">source ../../.venv/bin/activate
+pip install -r requirements.txt
+python 01_first_embedding.py</div>
+      </div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">!</span><p><b>Big download.</b> The install is about 1 GB, and the first run downloads the model (about 90 MB). If your <span class="mono">.venv</span> is somewhere else, activate that one. No <span class="mono">.venv</span> at all? Make a new one here first, as in the README.</p></div>
+</section>
+
+<!-- HOOK -->
+<section class="slide" data-part="1" data-title="Why search by meaning">
+  <div class="kicker">PART 1 · THE PROBLEM</div>
+  <h1 class="title small">Customers Don't Use Your Words</h1>
+  <table class="cmp">
+    <thead><tr><th>The customer types</th><th>The FAQ note that answers it</th></tr></thead>
+    <tbody>
+      <tr><td>My parcel has not reached yet</td><td>How do I track my order?</td></tr>
+      <tr><td>Do you have chemical-free veggies?</td><td>Do you sell organic vegetables?</td></tr>
+      <tr><td>I ordered by mistake, how do I stop it?</td><td>How do I cancel an order?</td></tr>
+    </tbody>
+  </table>
+  <p class="body-text">Ctrl+F finds none of these: no word matches. We need a search that compares <b>meaning</b>.</p>
+  <div class="flow">
+    <div class="fbox accent"><div class="flabel">1 · cut</div><p>Cut long pages into small chunks.</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">2 · numbers</div><p>Turn each chunk into numbers.</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">3 · search</div><p>Find the chunks closest to the question.</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><div class="flabel">4 · answer</div><p>The AI answers from those chunks. Next session.</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>RAG</b> means: first find the right text, then let the AI answer from it. Today is the "find" half.</p></div>
+</section>
+
+<!-- MAP OF MEANING -->
+<section class="slide" data-part="1" data-title="Meaning as numbers">
+  <div class="kicker">PART 1 · THE MENTAL MODEL</div>
+  <h1 class="title small">An Embedding Is a Map Location for Meaning</h1>
+  <p class="body-text">On Google Maps, every place has two numbers: latitude and longitude. Mysuru Palace and Devaraja Market have close numbers because they're close together. Chamundi Hills is a little further. Bengaluru is far away.</p>
+  <div class="grid2">
+    <div class="card"><h3>A map location</h3><p>2 numbers. Places that are near each other get similar numbers.</p></div>
+    <div class="card"><h3>An embedding</h3><p>384 numbers here. Sentences that <b>mean</b> similar things get similar numbers, even with different words.</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>An embedding model</b> is the program that turns a sentence into those numbers. Ours is called <span class="mono">all-MiniLM-L6-v2</span>: small, free, and it runs on your laptop without the internet after the first download.</p></div>
+</section>
+
+<!-- STEP 1 CODE -->
+<section class="slide tall tallest fullcode" data-part="1" data-title="Step 1: first embedding">
+  <div class="kicker">PART 1 · STEP 1 · 01_first_embedding.py</div>
+  <h1 class="title small">Your First Embedding</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">01_first_embedding.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">from sentence_transformers import SentenceTransformer
+
+print("Loading the embedding model. The first run downloads it (about 90 MB).")
+model = SentenceTransformer("all-MiniLM-L6-v2")
+
+vector = model.encode("Where is my order?")
+print("How many numbers:", len(vector))
+print("The first 5:", vector[:5].round(3))
+
+# A short sentence and a long one both become the same number of numbers.
+for sentence in ["Hi", "Organic vegetables from farms near Mandya arrive every Tuesday and Friday."]:
+    print(f"{len(model.encode(sentence))} numbers for: {sentence}")</code></pre>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b><span class="mono">model.encode(...)</span></b> is the whole trick: text in, numbers out.</p></div>
+</section>
+
+<!-- STEP 1 RUN -->
+<section class="slide" data-part="1" data-title="Step 1: run it">
+  <div class="kicker">PART 1 · STEP 1 · RUN IT</div>
+  <h1 class="title small">384 Numbers, Whatever the Length</h1>
+  <p class="body-text">Run <span class="mono">python 01_first_embedding.py</span>.</p>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">output</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">Loading the embedding model. The first run downloads it (about 90 MB).
+How many numbers: 384
+The first 5: [-0.001 -0.028  0.073  0.048  0.006]
+384 numbers for: Hi
+384 numbers for: Organic vegetables from farms near Mandya arrive every Tuesday and Friday.</div></div>
+  <div class="real">REAL OUTPUT. THE LOADING LINES IN BETWEEN ARE LEFT OUT.</div>
+  <div class="grid2" style="margin-top:14px;">
+    <div class="card"><h3>One number means nothing alone</h3><p>Like one latitude without its longitude. Only all 384 together place the sentence.</p></div>
+    <div class="card"><h3>Messages you may see</h3><p><span class="mono">unauthenticated requests to the HF Hub</span> is harmless: the model comes from Hugging Face, a free model library. <span class="mono">Loading weights: 100%</span> shows on every run.</p></div>
+  </div>
+</section>
+
+<!-- SIMILARITY IDEA -->
+<section class="slide" data-part="1" data-title="How close are two meanings?">
+  <div class="kicker">PART 1 · SIMILARITY</div>
+  <h1 class="title small">Three Ways to Compare</h1>
+  <table class="cmp">
+    <thead><tr><th>Way</th><th>What it tells you</th><th>Closer meaning means</th></tr></thead>
+    <tbody>
+      <tr><td class="tname ok">Cosine similarity</td><td>Do the two point in the same direction? The usual choice for meaning</td><td>Higher, up to 1</td></tr>
+      <tr><td class="tname">Dot product</td><td>Multiply number by number and add up. Same as cosine for our model</td><td>Higher</td></tr>
+      <tr><td class="tname">Distance</td><td>How far apart the two points are, like km on a map</td><td>Lower, down to 0</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><span class="icon">→</span><p><b>numpy</b> is the Python library for maths on long lists of numbers. <span class="mono">np.dot</span> is the dot product and <span class="mono">np.linalg.norm</span> is a vector's length.</p></div>
+</section>
+
+<!-- STEP 2 CODE -->
+<section class="slide tall tallest fullcode" data-part="1" data-title="Step 2: similarity">
+  <div class="kicker">PART 1 · STEP 2 · 02_similarity.py</div>
+  <h1 class="title small">Measure It by Hand, Then Check</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">02_similarity.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">def cosine(a, b):
+    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+
+order = model.encode("Where is my order?")
+track = model.encode("Track my delivery")
+rice = model.encode("What is the price of rice?")
+
+print("\nCosine similarity (higher = closer in meaning)")
+print(f"  order vs track: {cosine(order, track):.2f}")
+print(f"  order vs rice : {cosine(order, rice):.2f}")
+print(f"  library check : {float(model.similarity(order, track)):.2f}  (same as order vs track)")
+
+print("\nTwo other ways to compare")
+print(f"  dot product, order vs track: {np.dot(order, track):.2f}")
+print(f"  distance,    order vs track: {np.linalg.norm(order - track):.2f}  (lower = closer)")
+print(f"  distance,    order vs rice : {np.linalg.norm(order - rice):.2f}")</code></pre>
+  </div>
+</section>
+
+<!-- STEP 2 RUN -->
+<section class="slide" data-part="1" data-title="Step 2: run it">
+  <div class="kicker">PART 1 · STEP 2 · RUN IT</div>
+  <h1 class="title small">Order Is Closer to Track Than to Rice</h1>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">output</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">Cosine similarity (higher = closer in meaning)
+  order vs track: 0.36
+  order vs rice : 0.21
+  library check : 0.36  (same as order vs track)
+
+Two other ways to compare
+  dot product, order vs track: 0.36
+  distance,    order vs track: 1.13  (lower = closer)
+  distance,    order vs rice : 1.26</div></div>
+  <div class="real">REAL OUTPUT. THE MODEL-LOADING LINES ARE LEFT OUT.</div>
+  <div class="grid2" style="margin-top:14px;">
+    <div class="card"><h3>Scores are for comparing</h3><p>0.36 is not "36% the same". It only matters that track scores <b>higher</b> than rice.</p></div>
+    <div class="card"><h3>Why dot product = cosine here</h3><p>This model makes every embedding the same length, so the two give the same answer.</p></div>
+  </div>
+</section>
+
+<!-- YOUR TURN 1 -->
+<section class="slide" data-part="1" data-title="Your turn: guess the score">
+  <div class="kicker">PART 1 · YOUR TURN 1 · 8 MINUTES</div>
+  <h1 class="title small">Guess First, Then Measure</h1>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>Rank these from closest to furthest from <b>"Where is my order?"</b>, on paper: <b>Order status please</b>, <b>Where is my parcel?</b>, <b>Where is Mysuru Palace?</b></li>
+      <li>At the end of <span class="mono">02_similarity.py</span>, add one line for each:<br><span class="mono">print(cosine(order, model.encode("Order status please")))</span></li>
+      <li>Run it. Was your ranking right? Compare the palace score with "Track my delivery" (0.36).</li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">CHECK</div><p><button class="reveal" type="button" data-answer="On our Mac: Order status please 0.65, Where is my parcel? 0.59, Where is Mysuru Palace? 0.34. The palace question scores almost as high as Track my delivery (0.36), because the shared words Where is pull a small model off. Bonus: Ellide nanna order? scored only 0.33. This model knows English only.">Show our scores</button></p></div>
+</section>
+
+<!-- KEYWORD VS SEMANTIC IDEA -->
+<section class="slide" data-part="2" data-title="Two kinds of search">
+  <div class="kicker">PART 2 · TWO KINDS OF SEARCH</div>
+  <h1 class="title small">Same Words, or Same Meaning?</h1>
+  <div class="grid2">
+    <div class="card"><h3>Keyword search</h3><p>Counts the words the question shares with each FAQ note, after dropping small words like "my" and "the". Fast and simple. Misses different words for the same thing.</p></div>
+    <div class="card"><h3>Semantic search</h3><p>Turns the question and every note into embeddings, then picks the notes with the highest cosine score. Finds the same meaning in different words.</p></div>
+  </div>
+  <p class="body-text" style="margin-top:16px;">The shop's FAQ notes are in <span class="mono">shop_data.py</span>. The search lives in <span class="mono">rag_tools.py</span>, so every file today, and next session, can reuse it:</p>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">rag_tools.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">def cosine(a, b):
+    return float(np.dot(a, b) / (np.linalg.norm(a) * np.linalg.norm(b)))
+
+
+def search(question, texts, vectors, model, top=3):
+    question_vector = model.encode(question)
+    scored = [(cosine(question_vector, v), text) for text, v in zip(texts, vectors)]
+    scored.sort(reverse=True)
+    return scored[:top]</code></pre>
+  </div>
+</section>
+
+<!-- STEP 3 CODE -->
+<section class="slide tall tallest fullcode" data-part="2" data-title="Step 3: keyword vs meaning">
+  <div class="kicker">PART 2 · STEP 3 · 03_keyword_vs_semantic.py</div>
+  <h1 class="title small">Both Searches, Same Questions</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">03_keyword_vs_semantic.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">def keyword_search(question, texts):
+    best_count, best_text = max((len(words(question) &amp; words(t)), t) for t in texts)
+    if best_count == 0:
+        return "(no FAQ shares a word with this question)"
+    return best_text
+
+
+model = load_model()
+faq_vectors = model.encode(FAQS)
+
+questions = [
+    "My parcel has not reached yet",
+    "Can I pay using GPay?",
+    "Do you have chemical-free veggies?",
+    "I ordered by mistake, how do I stop it?",
+]
+
+for question in questions:
+    print(f"\nCustomer: {question}")
+    print("  Keyword :", keyword_search(question, FAQS)[:60])
+    score, text = search(question, FAQS, faq_vectors, model, top=1)[0]
+    print(f"  Semantic: {text[:60]}  (score {score:.2f})")</code></pre>
+  </div>
+</section>
+
+<!-- STEP 3 RUN -->
+<section class="slide" data-part="2" data-title="Step 3: run it">
+  <div class="kicker">PART 2 · STEP 3 · RUN IT</div>
+  <h1 class="title small">Keyword Search Gets All Four Wrong</h1>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">output</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">Customer: My parcel has not reached yet
+  Keyword : (no FAQ shares a word with this question)
+  Semantic: How do I track my order? Send your order number, like CF102,  (score 0.39)
+
+Customer: Can I pay using GPay?
+  Keyword : Is delivery free? Delivery is free for orders above Rs 499.
+  Semantic: How do I pay? We take UPI, debit and credit cards, and cash   (score 0.36)
+
+Customer: Do you have chemical-free veggies?
+  Keyword : (no FAQ shares a word with this question)
+  Semantic: Do you sell organic vegetables? Yes. Organic vegetables from  (score 0.51)
+
+Customer: I ordered by mistake, how do I stop it?
+  Keyword : (no FAQ shares a word with this question)
+  Semantic: How do I cancel an order? Cancel in the app within 30 minute  (score 0.60)</div></div>
+  <div class="real">REAL OUTPUT. THE MODEL-LOADING LINES ARE LEFT OUT.</div>
+  <div class="callout"><span class="icon">→</span><p><b>Look at GPay.</b> Two notes contain "pay": the free-delivery one ("smaller orders pay Rs 40") and the payment one. Keyword search can't tell which one is about paying, and it picked the wrong one.</p></div>
+</section>
+
+<!-- YOUR TURN 2 -->
+<section class="slide" data-part="2" data-title="Your turn: beat keyword search">
+  <div class="kicker">PART 2 · YOUR TURN 2 · 5 MINUTES</div>
+  <h1 class="title small">Write Your Own Customer Questions</h1>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>Add two questions of your own to the <span class="mono">questions</span> list in <span class="mono">03_keyword_vs_semantic.py</span>, the way a real customer would type them.</li>
+      <li>One should use none of the FAQ's words, like "Till what time do your boys come?"</li>
+      <li>Run it. Which search found the right note? Find one question where <b>both</b> fail.</li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">WHAT TO NOTICE</div><p>Semantic search always returns <b>something</b>, even for "Do you repair bikes?". It has no way to say "I don't know". That's the next step.</p></div>
+</section>
+
+<!-- STEP 4 CODE -->
+<section class="slide tall tallest fullcode" data-part="2" data-title="Step 4: FAQ search">
+  <div class="kicker">PART 2 · STEP 4 · 04_faq_search.py</div>
+  <h1 class="title small">A Search Box for the Shop</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">04_faq_search.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">NOT_SURE_BELOW = 0.40
+
+model = load_model()
+faq_vectors = model.encode(FAQS)
+print(f"Ready. {len(FAQS)} FAQ notes loaded. Type exit to stop.")
+
+while True:
+    question = input("\nYour question: ").strip()
+    if question.lower() == "exit":
+        break
+    if not question:
+        continue
+
+    results = search(question, FAQS, faq_vectors, model, top=3)
+    for score, text in results:
+        print(f"  {score:.2f}  {text}")
+    if results[0][0] &lt; NOT_SURE_BELOW:
+        print("  Not sure. None of the FAQ notes is close. Please call the shop.")</code></pre>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>The FAQ is turned into numbers once,</b> at the start. Each question then costs one <span class="mono">encode</span>, however many notes there are.</p></div>
+</section>
+
+<!-- STEP 4 RUN -->
+<section class="slide" data-part="2" data-title="Step 4: run it">
+  <div class="kicker">PART 2 · STEP 4 · RUN IT</div>
+  <h1 class="title small">Top 3, and an Honest "Not Sure"</h1>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">output</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">Your question: Where is my parcel?
+  0.43  How do I track my order? Send your order number, like CF102, on WhatsApp and we reply with where it is.
+  0.36  Which areas do you deliver to? Only inside Mysuru city, PIN codes starting with 570.
+  0.33  How do I pay? We take UPI, debit and credit cards, and cash on delivery.
+
+Your question: Do you sell mobile phones?
+  0.36  Do you sell organic vegetables? Yes. Organic vegetables from farms near Mandya arrive every Tuesday and Friday.
+  0.24  How do I cancel an order? Cancel in the app within 30 minutes of ordering, or call the shop.
+  0.22  Which areas do you deliver to? Only inside Mysuru city, PIN codes starting with 570.
+  Not sure. None of the FAQ notes is close. Please call the shop.</div></div>
+  <div class="real">REAL OUTPUT, TRIMMED: LOADING LINES AND A THIRD QUESTION LEFT OUT.</div>
+  <div class="callout"><span class="icon">→</span><p><b>The cut-off (0.40) was chosen by testing.</b> At 0.35, "mobile phones" slipped through because "Do you sell" matched. Set it too high and real questions get "not sure". Always test with real customer questions.</p></div>
+</section>
+
+<!-- YOUR TURN 3 -->
+<section class="slide" data-part="2" data-title="Your turn: teach it something new">
+  <div class="kicker">PART 2 · YOUR TURN 3 · 10 MINUTES</div>
+  <h1 class="title small">Add a New FAQ Note</h1>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>In <span class="mono">shop_data.py</span>, add this note to <span class="mono">FAQS</span>: <b>"Do you have a shop I can visit? Yes. Our shop address is 12 Sayyaji Rao Road, Mysuru, open 8 am to 8 pm."</b></li>
+      <li>Run <span class="mono">04_faq_search.py</span>. Ask <b>Can I come to your store in person?</b>, then <b>What is your address?</b></li>
+      <li>Did both find the new note first? Change <span class="mono">NOT_SURE_BELOW</span> to 0.30 and 0.50. What changes?</li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">CHECK</div><p><button class="reveal" type="button" data-answer="On our Mac: Can I come to your store in person? found the new note first (0.44). What is your address? did not: the delivery-areas note won, 0.43 against 0.39. A small model makes mistakes like this, so test with many real questions. No retraining was needed: adding a note is just adding a line.">Show what we got</button></p></div>
+</section>
+
+<!-- WHY CHUNKS -->
+<section class="slide" data-part="3" data-title="Why chunks">
+  <div class="kicker">PART 3 · CHUNKING</div>
+  <h1 class="title small">Point to the Paragraph, Not the Book</h1>
+  <p class="body-text">If you ask a librarian about refunds, you want the right page, not "it's somewhere in this book". A long document turned into one embedding is the whole book: a blur of every topic. So we cut it into <b>chunks</b> first.</p>
+  <div class="grid2">
+    <div class="card"><h3>Chunks too big</h3><p>Each one mixes many topics, so its numbers are a blur and the best match is less clear.</p></div>
+    <div class="card"><h3>Chunks too small</h3><p>The answer gets cut in half: "returned on the day of de" | "livery". Neither piece has the whole answer.</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>Overlap</b> means each chunk repeats the end of the one before, like a paper fold, so a sentence cut at one edge is whole in the next chunk.</p></div>
+</section>
+
+<!-- CHUNKERS -->
+<section class="slide tall tallest fullcode" data-part="3" data-title="Three ways to cut">
+  <div class="kicker">PART 3 · rag_tools.py</div>
+  <h1 class="title small">Three Ways to Cut a Page</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">rag_tools.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">def chunk_fixed(text, size, overlap=0):
+    if overlap &gt;= size:
+        raise ValueError("overlap must be smaller than size")
+    chunks = []
+    for start in range(0, len(text), size - overlap):
+        chunks.append(text[start:start + size])
+        if start + size &gt;= len(text):
+            break
+    return chunks
+
+
+def chunk_paragraphs(text):
+    return [part.strip() for part in text.split("\n\n") if part.strip()]</code></pre>
+  </div>
+  <div class="grid2">
+    <div class="card"><h3>chunk_fixed</h3><p>Every <span class="mono">size</span> characters. Each new chunk starts <span class="mono">size - overlap</span> characters after the last.</p></div>
+    <div class="card"><h3>chunk_paragraphs</h3><p>Cuts at each blank line (<span class="mono">\n\n</span>), so every chunk is one whole topic.</p></div>
+  </div>
+</section>
+
+<!-- STEP 5 RUN -->
+<section class="slide" data-part="3" data-title="Step 5: see the chunks">
+  <div class="kicker">PART 3 · STEP 5 · 05_chunking.py</div>
+  <h1 class="title small">Where the Cuts Land</h1>
+  <p class="body-text">Run <span class="mono">python 05_chunking.py</span>. The quotes show exactly where each chunk starts and ends, and <span class="mono">\n\n</span> is a blank line.</p>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">output, trimmed</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">The policy page has 1185 characters.
+
+=== Fixed size, 200 characters: 6 chunks ===
+[2] 'day. Orders placed after 5 pm arrive the next morning before 10 am. Delivery is free above Rs 499; smaller orders pay Rs 40.\n\nReturns. Milk, curd, bread and vegetables can be returned on the day of de'
+[3] 'livery if they are spoilt. Packed items like rice, dal and oil can be returned within 7 days if the packet is not opened. ...'
+
+=== Fixed size, 200 with 50 overlap: 8 chunks ===
+=== By paragraph: 6 chunks ===
+[3] 'Returns. Milk, curd, bread and vegetables can be returned on the day of delivery if they are spoilt. ...'</div></div>
+  <div class="real">REAL OUTPUT, TRIMMED: SOME CHUNKS AND LINES LEFT OUT (...)</div>
+  <div class="callout"><span class="icon">→</span><p><b>"day of de" | "livery"</b>: fixed-size cutting split the return rule in half. Paragraph cutting kept it whole.</p></div>
+</section>
+
+<!-- STEP 6 CODE -->
+<section class="slide tall tallest fullcode" data-part="3" data-title="Step 6: compare">
+  <div class="kicker">PART 3 · STEP 6 · 06_search_chunks.py</div>
+  <h1 class="title small">Test Each Way With Real Questions</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">06_search_chunks.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python"># Each question, and words that must be in the chunk for it to hold the answer.
+TESTS = [
+    ("I ordered at 7 pm. When will it come?", "next morning before 10 am"),
+    ("My refund for a cash order, how do I get it?", "store credit"),
+    ("How much is the Gold plan?", "Rs 199"),
+    ("The curd I got today is spoilt. Can I return it?", "day of delivery"),
+]
+
+model = load_model()
+ways = {
+    "Fixed 200": chunk_fixed(POLICY, 200),
+    "Fixed 200, overlap 50": chunk_fixed(POLICY, 200, overlap=50),
+    "By paragraph": chunk_paragraphs(POLICY),
+}
+
+table = []
+for name, chunks in ways.items():
+    vectors = model.encode(chunks)
+    row = []
+    for question, answer in TESTS:
+        score, best_chunk = search(question, chunks, vectors, model, top=1)[0]
+        row.append("yes" if answer in best_chunk else "NO")
+    table.append((name, row))</code></pre>
+  </div>
+</section>
+
+<!-- STEP 6 RUN -->
+<section class="slide" data-part="3" data-title="Step 6: run it">
+  <div class="kicker">PART 3 · STEP 6 · RUN IT</div>
+  <h1 class="title small">The Cut Matters</h1>
+  <div class="code-box small out"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">output</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content">Does the best chunk hold the answer?
+  Q1: I ordered at 7 pm. When will it come?
+  Q2: My refund for a cash order, how do I get it?
+  Q3: How much is the Gold plan?
+  Q4: The curd I got today is spoilt. Can I return it?
+
+Chunking                Q1    Q2    Q3    Q4
+Fixed 200               yes   yes   yes   NO
+Fixed 200, overlap 50   yes   yes   yes   yes
+By paragraph            yes   yes   yes   yes
+
+Best chunk for Q1, by paragraph:
+  (0.48) Delivery. We deliver every day from 7 am to 9 pm, only inside Mysuru city. Orders placed before 5 pm arrive the same day. Orders placed after 5 pm arrive the next morning before 10 am. Delivery is free above Rs 499; smaller orders pay Rs 40.</div></div>
+  <div class="real">REAL OUTPUT. THE MODEL-LOADING LINES ARE LEFT OUT.</div>
+  <div class="callout"><span class="icon">→</span><p><b>Q4 failed with plain fixed size,</b> because its answer was the rule cut into "day of de" | "livery". Overlap fixed it. This kind of small test table is how you choose a chunking way.</p></div>
+</section>
+
+<!-- YOUR TURN 4 -->
+<section class="slide" data-part="3" data-title="Your turn: find the best size">
+  <div class="kicker">PART 3 · YOUR TURN 4 · 10 MINUTES</div>
+  <h1 class="title small">Too Big or Too Small?</h1>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li>In <span class="mono">06_search_chunks.py</span>, add these lines to <span class="mono">ways</span>:<br><span class="mono">"Fixed 50": chunk_fixed(POLICY, 50),</span><br><span class="mono">"Fixed 100, overlap 30": chunk_fixed(POLICY, 100, overlap=30),</span><br><span class="mono">"Fixed 400": chunk_fixed(POLICY, 400),</span></li>
+      <li>Run it. Which sizes got the most "yes"?</li>
+      <li>Add a fifth question of your own to <span class="mono">TESTS</span>, with the words that must be in the answer.</li>
+    </ol>
+  </div>
+  <div class="task compact"><div class="tag">CHECK</div><p><button class="reveal" type="button" data-answer="On our Mac, out of 4: Fixed 50 got 2, Fixed 100 with overlap 30 got 3, Fixed 400 got 2. Too small cuts answers in half; too big mixes topics. For this page, paragraphs (4 of 4) work best because each paragraph is one topic.">Show our results</button></p></div>
+</section>
+
+<!-- CHOOSING -->
+<section class="slide" data-part="3" data-title="Which way to cut?">
+  <div class="kicker">PART 3 · CHOOSING</div>
+  <h1 class="title small">Which Way to Cut?</h1>
+  <table class="cmp">
+    <thead><tr><th>Way</th><th>Good for</th><th>Watch out for</th></tr></thead>
+    <tbody>
+      <tr><td class="tname">Fixed size</td><td>Any text, even with no paragraphs, like a chat export</td><td>Cuts words and sentences in half</td></tr>
+      <tr><td class="tname ok">Fixed size + overlap</td><td>The usual safe start</td><td>More chunks to store and search</td></tr>
+      <tr><td class="tname ok">By paragraph or heading</td><td>Well-written pages: policies, manuals, FAQs</td><td>Some paragraphs are huge, some are one line</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><span class="icon">→</span><p><b>There is no single best size.</b> Pick a way, write 5 to 10 test questions with known answers, and let a table like Step 6's decide.</p></div>
+</section>
+
+<!-- TROUBLESHOOTING -->
+<section class="slide" data-part="3" data-title="When it goes wrong">
+  <div class="kicker">WHEN IT GOES WRONG</div>
+  <h1 class="title small">Read the Last Line of the Error</h1>
+  <table class="cmp">
+    <thead><tr><th>What you see</th><th>What to do</th></tr></thead>
+    <tbody>
+      <tr><td class="tname err">ModuleNotFoundError: sentence_transformers</td><td>Activate <span class="mono">.venv</span>, then run <span class="mono">pip install -r requirements.txt</span></td></tr>
+      <tr><td class="tname warn">incomplete-download or timeout during pip</td><td>Slow internet. Run the same <span class="mono">pip install</span> again</td></tr>
+      <tr><td class="tname warn">Error downloading the model</td><td>Connect to the internet once. After the first download it works offline</td></tr>
+      <tr><td class="tname warn">unauthenticated requests to the HF Hub</td><td>Harmless. No account needed</td></tr>
+      <tr><td class="tname warn">ValueError: overlap must be smaller than size</td><td>In <span class="mono">chunk_fixed</span>, overlap must be less than size</td></tr>
+      <tr><td class="tname">Your scores differ a little from the slides</td><td>Normal. Small differences come from library versions and the computer</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- RECAP -->
+<section class="slide" data-part="0" data-title="Recap">
+  <div class="kicker">WRAP-UP</div>
+  <h1 class="title small">What to Remember</h1>
+  <ol class="habits">
+    <li><b>An embedding is a list of numbers for meaning.</b> Similar meaning, similar numbers, whatever the words.</li>
+    <li><b>Cosine similarity compares two embeddings.</b> Higher is closer. Scores are for ranking, not percentages.</li>
+    <li><b>Semantic search</b> = embed the notes once, embed the question, pick the highest scores.</li>
+    <li><b>Know when to say "not sure".</b> Pick the cut-off by testing real questions.</li>
+    <li><b>Cut long pages into chunks</b> by paragraph, or by size with overlap, and test which finds the answers.</li>
+  </ol>
+</section>
+
+<!-- PRACTICE -->
+<section class="slide" data-part="0" data-title="Practice">
+  <div class="kicker">PRACTICE BEFORE NEXT SESSION</div>
+  <h1 class="title small">A Search Box for Your Own Notes</h1>
+  <p class="body-text">Pick something you know well: your college's rules, a KSRTC bus FAQ, or your apartment's notice board.</p>
+  <div class="task">
+    <div class="tag">DO THIS</div>
+    <ol>
+      <li>Copy <span class="mono">04_faq_search.py</span> to <span class="mono">my_search.py</span>.</li>
+      <li>Replace <span class="mono">FAQS</span> with 8 notes of your own (make a list in the new file, or a new file like <span class="mono">shop_data.py</span>).</li>
+      <li>Ask 5 questions in your own words. Write down which found the right note.</li>
+      <li>Change <span class="mono">NOT_SURE_BELOW</span> until wrong questions say "not sure" and right ones don't.</li>
+      <li><b>Bonus:</b> paste one long page of your notes into <span class="mono">POLICY</span> and rerun <span class="mono">06_search_chunks.py</span> with your own test questions.</li>
+    </ol>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>Next session:</b> we store the embeddings in a proper database, so they're not made again every run, then hand the best chunks to Gemini with a LangChain chain so it writes the answer.</p></div>
+</section>
+
+</main>
+
+<div class="rail" id="rail"></div>
+<button class="navbtn prev" id="btnPrev" type="button" aria-label="Previous slide">←</button>
+<button class="navbtn next" id="btnNext" type="button" aria-label="Next slide">→</button>
+<div class="counter" id="counter"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length, idx = 0;
+  var rail = document.getElementById('rail');
+  var progressTop = document.getElementById('progressTop');
+  var counter = document.getElementById('counter');
+  var partColor = {'1':'var(--teal)','2':'var(--amber)','3':'var(--blue)','0':'var(--violet)'};
+  var lastPart = null;
+
+  slides.forEach(function(slide, i){
+    var part = slide.getAttribute('data-part');
+    if(lastPart !== null && lastPart !== part){
+      var gap = document.createElement('div');
+      gap.className = 'gap';
+      rail.appendChild(gap);
+    }
+    var dot = document.createElement('div');
+    dot.className = 'dot' + (part !== '0' ? ' p' + part : '');
+    dot.dataset.index = i;
+    dot.title = slide.getAttribute('data-title') || ('Slide ' + (i + 1));
+    dot.tabIndex = 0;
+    dot.setAttribute('role', 'button');
+    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1) + ': ' + dot.title);
+    dot.addEventListener('click', function(){ goTo(i); });
+    dot.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ goTo(i); } });
+    rail.appendChild(dot);
+    lastPart = part;
+  });
+  var dots = rail.querySelectorAll('.dot');
+
+  function render(){
+    slides.forEach(function(slide, i){ slide.classList.toggle('active', i === idx); });
+    dots.forEach(function(dot, i){ dot.classList.toggle('active', i === idx); });
+    progressTop.style.width = (total > 1 ? (idx / (total - 1)) * 100 : 0) + '%';
+    progressTop.style.background = partColor[slides[idx].getAttribute('data-part')] || 'var(--teal)';
+    counter.textContent = String(idx + 1).padStart(2, '0') + ' / ' + total;
+    slides[idx].scrollTop = 0;
+  }
+  function goTo(i){ idx = Math.max(0, Math.min(total - 1, i)); render(); }
+  function next(){ goTo(idx + 1); }
+  function prev(){ goTo(idx - 1); }
+
+  document.getElementById('btnNext').addEventListener('click', next);
+  document.getElementById('btnPrev').addEventListener('click', prev);
+  document.getElementById('czLeft').addEventListener('click', prev);
+  document.getElementById('czRight').addEventListener('click', next);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown'){ next(); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ prev(); }
+    else if(e.key === 'Home'){ goTo(0); }
+    else if(e.key === 'End'){ goTo(total - 1); }
+    else if(e.key === ' ' && !e.target.closest('button, [role="button"]')){ e.preventDefault(); next(); }
+  });
+
+  function fallbackCopy(text){
+    var area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var box = btn.closest('.code-box');
+      var content = box.querySelector('.code-content') || box.querySelector('pre');
+      var text = content ? content.innerText : '';
+      function done(){
+        btn.textContent = 'Copied';
+        setTimeout(function(){ btn.textContent = 'Copy'; }, 1300);
+      }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    });
+  });
+
+  document.querySelectorAll('.reveal').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      btn.textContent = btn.dataset.answer;
+      btn.classList.add('shown');
+    });
+  });
+
+  var startX = null;
+  document.addEventListener('touchstart', function(e){ startX = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(startX === null){ return; }
+    var moved = e.changedTouches[0].clientX - startX;
+    if(Math.abs(moved) > 60){ if(moved < 0){ next(); } else { prev(); } }
+    startX = null;
+  }, {passive:true});
+
+  render();
+  if(window.Prism){ Prism.highlightAll(); }
+})();
+</script>
+</body>
+</html>
