@@ -15,6 +15,6 @@ vector = model.encode("Where is my order?")
 print("How many numbers:", len(vector))
 print("The first 5:", vector[:5].round(3))
 
-# A short sentence and a long one both become the same number of numbers.
-for sentence in ["Hi", "Organic vegetables from farms near Mandya arrive every Tuesday and Friday."]:
-    print(f"{len(model.encode(sentence))} numbers for: {sentence}")
+# # A short sentence and a long one both become the same number of numbers.
+# for sentence in ["Hi", "Organic vegetables from farms near Mandya arrive every Tuesday and Friday."]:
+#     print(f"{len(model.encode(sentence))} numbers for: {sentence}")

@@ -16,8 +16,16 @@ ways = {
     "By paragraph": chunk_paragraphs(POLICY),
 }
 
+print(ways["By paragraph"])
+
 for name, chunks in ways.items():
     print(f"\n=== {name}: {len(chunks)} chunks ===")
     for number, chunk in enumerate(chunks[:3], start=1):
         print(f"[{number}] {chunk!r}")
     print("...")
+# from langchain_text_splitters import RecursiveCharacterTextSplitter
+
+# text_splitter = RecursiveCharacterTextSplitter(chunk_size=100, chunk_overlap=5)
+# texts = text_splitter.split_text(POLICY)
+
+# print(texts)

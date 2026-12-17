@@ -14,6 +14,7 @@ NOT_SURE_BELOW = 0.40
 model = load_model()
 faq_vectors = model.encode(FAQS)
 print(f"Ready. {len(FAQS)} FAQ notes loaded. Type exit to stop.")
+# print(faq_vectors)
 
 while True:
     question = input("\nYour question: ").strip()
@@ -23,6 +24,7 @@ while True:
         continue
 
     results = search(question, FAQS, faq_vectors, model, top=3)
+    print(results)
     for score, text in results:
         print(f"  {score:.2f}  {text}")
     if results[0][0] < NOT_SURE_BELOW:
