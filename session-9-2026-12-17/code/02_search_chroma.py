@@ -26,6 +26,6 @@ def show(question, only=None):
         print(f"  {1 - distance:.2f}  [{label['source']}] {text[:70]}")
 
 
-show("My parcel has not reached yet")
-show("I ordered at 7 pm. When will it come?")
+# show("My parcel has not reached yet")
+# show("I ordered at 7 pm. When will it come?")
 show("I ordered at 7 pm. When will it come?", only="policy")

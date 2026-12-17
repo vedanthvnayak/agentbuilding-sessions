@@ -1,0 +1,202 @@
+SESSION 0: PYTHON BASICS
+Practice Assignments for Part 1 (Text & Numbers) and Part 2 (Lists & Dicts)
+===========================================================================
+
+How to do these
+---------------
+- Do Assignments 1 and 2 first, then Assignments 3 and 4.
+- Write each assignment in its own file, for example assignment1.py.
+- Run it with:  python assignment1.py   (Mac: python3 assignment1.py)
+- Use only what we've covered so far: variables, maths, text, input(),
+  f-strings, lists, tuples, sets and dictionaries. No if or loops yet.
+- Each step asks you to print one thing. Your output should match the
+  "Expected output" at the end of each assignment.
+- Stuck? Read the error message's last line first, then check the
+  examples on the Session 0 page.
+
+
+---------------------------------------------------------------------------
+ASSIGNMENT 1: Electricity bill calculator          (uses: Part 1)
+---------------------------------------------------------------------------
+Your electricity company wants a small program that prints a customer's
+bill. (All rates here are made up.)
+
+1. Ask for the customer's name with input().
+2. Ask for the units used with input(), and convert it with float().
+3. Save these in variables: rate = 6.5 and fixed_charge = 120
+4. Work out:
+     energy   = units x rate
+     subtotal = energy + fixed charge
+     tax      = 9% of the subtotal   (subtotal x 0.09)
+     total    = subtotal + tax
+5. Print the bill exactly as shown below:
+     - A line of 30 dashes. Hint: "-" * 30
+     - The name cleaned up with .strip() and .title()
+     - Money with 2 decimal places. Hint: {total:.2f}
+     - The total rounded to the nearest rupee with round()
+
+Expected output (typing "  asha rao " and 150):
+
+Customer name:   asha rao
+Units used: 150
+------------------------------
+Electricity Bill
+------------------------------
+Customer : Asha Rao
+Units    : 150.0
+Energy   : Rs 975.00
+Fixed    : Rs 120
+Tax (9%) : Rs 98.55
+Total    : Rs 1193.55
+Rounded  : Rs 1194
+
+Try it again with your own name and your home's units.
+
+
+---------------------------------------------------------------------------
+ASSIGNMENT 2: Clean up a delivery form            (uses: Part 1)
+---------------------------------------------------------------------------
+A customer filled in a delivery form in a hurry. Copy these three lines
+into your file exactly as they are:
+
+full_name = "   rAVI kumar SHETTY  "
+phone = "98450 12345"
+address = "45, 3rd Cross, Jayanagar, Bengaluru, 560011"
+
+Now print each of these, one per line:
+
+1. The name cleaned up: no extra spaces, each word starting with a
+   capital. Save it in a new variable called name.
+2. Only the first name. Hint: name.split() gives a list of words.
+3. How many characters the cleaned name has.
+4. The phone number without the space. Hint: .replace()
+5. The phone number hidden, showing only the last 4 digits:
+   "XXXXXX" followed by the last 4 digits. Hint: [-4:]
+6. The address split into a list at each ", "
+7. The city (the second-last item of that list). Hint: [-2]
+8. The first 3 digits of the PIN code (from the last item).
+9. True or False: is "Bengaluru" in the address?
+10. This message, using an f-string with the first name and the area:
+    Dear Ravi, your order will reach Jayanagar.
+
+Expected output:
+
+Ravi Kumar Shetty
+Ravi
+17
+9845012345
+XXXXXX2345
+['45', '3rd Cross', 'Jayanagar', 'Bengaluru', '560011']
+Bengaluru
+560
+True
+Dear Ravi, your order will reach Jayanagar.
+
+
+---------------------------------------------------------------------------
+ASSIGNMENT 3: My weekly expenses                  (uses: Part 2)
+---------------------------------------------------------------------------
+Track one week of spending. Copy these two lines into your file:
+
+expenses = [120, 450, 80, 300, 60, 900, 150]
+days = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+Print each of these, one per line:
+
+1. How many days of expenses there are.
+2. The total spent in the week.
+3. The biggest and the smallest expense, on one line.
+4. The average spend per day, rounded to 2 decimals.
+   Hint: total divided by the number of days, then round().
+5. The day the biggest expense happened.
+   Hint: expenses.index(...) gives the position. Use that position in days.
+6. Now make these changes to the list, then print it:
+     - Add 200 at the end (a new expense)
+     - Remove 60 (it was a mistake)
+     - Change the first expense to 100
+7. The expenses sorted from smallest to largest.
+8. The top 3 biggest expenses.
+   Hint: sort from biggest to smallest, then take the first 3.
+9. The first 3 expenses in the list.
+10. You can't change a tuple, so make a new days tuple with "Holiday"
+    added at the end, and print it. Hint: + ("Holiday",)
+11. Bonus: how many different items are in this list, with repeats
+    removed? ["milk", "bread", "milk", "eggs", "bread"]  Hint: set()
+
+Expected output:
+
+7
+2060
+900 60
+294.29
+Sat
+[100, 450, 80, 300, 900, 150, 200]
+[80, 100, 150, 200, 300, 450, 900]
+[900, 450, 300]
+[100, 450, 80]
+('Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun', 'Holiday')
+3
+
+
+---------------------------------------------------------------------------
+ASSIGNMENT 4: Kirana shop stock register          (uses: Part 2)
+---------------------------------------------------------------------------
+You help at a small kirana shop. (The shop is made up.) Copy these two
+dictionaries into your file. The first is how many kg are in stock,
+and the second is the price per kg:
+
+stock = {"rice": 25, "dal": 10, "sugar": 8, "oil": 12}
+price = {"rice": 62, "dal": 145, "sugar": 45, "oil": 180}
+
+Part A: print each of these, one per line:
+
+1. How many kg of dal are in stock.
+2. Make these changes, then print the stock dictionary:
+     - A new item arrived: 15 kg of tea, at Rs 120 per kg.
+       Add it to both dictionaries.
+     - 3 kg of sugar was sold, so reduce the sugar stock by 3.
+     - The shop stopped selling oil. Remove it from both dictionaries.
+3. Ask the stock for "ghee" safely, so the program doesn't crash.
+   It should print: Not in stock     Hint: .get()
+4. The item names in A to Z order.
+5. The total kg of all items in stock. Hint: sum() of the values.
+6. How many different items the shop sells now.
+7. The value of the rice stock: kg of rice x price of rice.
+   Print it as:  Rice stock value: Rs 1550
+
+Part B: nested data. Copy this into your file:
+
+shop = {
+    "name": "Cauvery Kirana",
+    "owner": {"name": "Manjunath", "phone": "98000 00001"},
+    "open_days": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+}
+
+8. The owner's name.
+9. The last day in open_days.
+10. How many days the shop is open.
+11. The shop starts opening on Sundays. Add "Sun" to open_days, then
+    print the list.
+
+Expected output:
+
+10
+{'rice': 25, 'dal': 10, 'sugar': 5, 'tea': 15}
+Not in stock
+['dal', 'rice', 'sugar', 'tea']
+55
+4
+Rice stock value: Rs 1550
+Manjunath
+Sat
+6
+['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+
+
+---------------------------------------------------------------------------
+CHALLENGE (optional)
+---------------------------------------------------------------------------
+Make your own version of Assignment 4 for something from your life:
+your monthly bills, your phone contacts or your favourite cricket team.
+Use at least one list, one tuple and one dictionary, and print 5 facts
+about your data.

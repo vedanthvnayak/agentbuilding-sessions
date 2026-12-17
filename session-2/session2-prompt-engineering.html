@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Engineering</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css">
+<style>
+:root{
+  --bg:#0a0b0f;
+  --bg2:#0d0f15;
+  --surface:#131620;
+  --surface2:#171b28;
+  --border:#242a3a;
+  --border-soft:#1b2030;
+  --text:#eceef4;
+  --text-dim:#9298ac;
+  --text-faint:#5a6079;
+  --teal:#5eead4;
+  --teal-dim:rgba(94,234,212,.10);
+  --teal-line:rgba(94,234,212,.35);
+  --amber:#f0a34e;
+  --amber-dim:rgba(240,163,78,.10);
+  --amber-line:rgba(240,163,78,.35);
+  --blue:#6ea8fe;
+  --blue-dim:rgba(110,168,254,.10);
+  --blue-line:rgba(110,168,254,.35);
+  --red:#f2555a;
+  --red-dim:rgba(242,85,90,.12);
+  --violet:#b3a1ff;
+  --violet-dim:rgba(179,161,255,.10);
+  --accent:var(--teal);
+  --accent-dim:var(--teal-dim);
+  --accent-line:var(--teal-line);
+  --font-d:'Space Grotesk',sans-serif;
+  --font-b:'Inter',sans-serif;
+  --font-m:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-b);height:100%;overflow:hidden;}
+body{background-image:radial-gradient(circle at 15% 8%, rgba(94,234,212,.05), transparent 40%),radial-gradient(circle at 85% 92%, rgba(110,168,254,.05), transparent 40%);}
+
+.deck{position:relative;width:100vw;height:100vh;overflow:hidden;}
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:6.5vh 9vw 11vh 9vw;
+  opacity:0;visibility:hidden;
+  transform:translateY(10px);
+  transition:opacity .38s ease, transform .38s ease;
+  overflow-y:auto;
+}
+.slide.active{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;}
+.slide[data-part="1"]{--accent:var(--teal);--accent-dim:var(--teal-dim);--accent-line:var(--teal-line);}
+.slide[data-part="2"]{--accent:var(--amber);--accent-dim:var(--amber-dim);--accent-line:var(--amber-line);}
+.slide[data-part="3"]{--accent:var(--blue);--accent-dim:var(--blue-dim);--accent-line:var(--blue-line);}
+.slide[data-part="0"]{--accent:var(--violet);--accent-dim:var(--violet-dim);--accent-line:rgba(179,161,255,.35);}
+
+.kicker{
+  font-family:var(--font-m);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;
+}
+.kicker::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;flex:none;box-shadow:0 0 10px var(--accent);}
+
+h1.title{font-family:var(--font-d);font-weight:700;font-size:clamp(28px,4.2vw,50px);line-height:1.1;margin:0 0 16px 0;letter-spacing:-.01em;max-width:22ch;}
+h2.subtitle{font-family:var(--font-b);font-weight:400;font-size:clamp(15px,1.7vw,19px);color:var(--text-dim);line-height:1.55;max-width:58ch;margin:0 0 30px 0;}
+.sr{font-family:var(--font-m);font-size:13px;color:var(--text-faint);margin-top:2px;}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:8px;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;}
+.card.accent{border-color:var(--accent-line);background:linear-gradient(180deg, var(--accent-dim), transparent 60%),var(--surface);}
+.card h3{font-family:var(--font-d);font-size:16.5px;margin:0 0 10px 0;color:var(--text);}
+.card p{font-size:14px;line-height:1.6;color:var(--text-dim);margin:0;}
+.card p+p{margin-top:8px;}
+.tag{display:inline-block;font-family:var(--font-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:20px;border:1px solid var(--accent-line);color:var(--accent);margin-bottom:12px;}
+.tag.warn{border-color:var(--red);color:var(--red);}
+
+.body-text{font-size:15.5px;line-height:1.7;color:var(--text-dim);max-width:76ch;}
+.body-text b, .body-text strong{color:var(--text);font-weight:600;}
+.body-text.lead{font-size:17px;color:#c3c7d6;max-width:80ch;}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.chip{font-family:var(--font-m);font-size:12px;padding:6px 12px;border-radius:20px;border:1px solid var(--border);color:var(--text-dim);background:var(--surface);}
+.chip.p1{border-color:var(--teal-line);color:var(--teal);}
+.chip.p2{border-color:var(--amber-line);color:var(--amber);}
+.chip.p3{border-color:var(--blue-line);color:var(--blue);}
+
+.agenda-list{list-style:none;margin:16px 0 0 0;padding:0;counter-reset:agenda;}
+.agenda-list li{counter-increment:agenda;font-size:13.5px;color:var(--text-dim);line-height:1.5;padding:9px 0;border-bottom:1px solid var(--border-soft);display:flex;gap:12px;align-items:baseline;}
+.agenda-list li:last-child{border-bottom:none;}
+.agenda-list li::before{content:counter(agenda, decimal-leading-zero);font-family:var(--font-m);font-size:11.5px;color:var(--accent);flex:none;width:20px;}
+
+/* pipeline / flow motif */
+.flow{display:flex;align-items:stretch;gap:14px;margin:26px 0;}
+.flow .fbox{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;}
+.flow .fbox.accent{border-color:var(--accent-line);background:linear-gradient(180deg, var(--accent-dim), transparent 60%),var(--surface);}
+.flow .farrow{display:flex;align-items:center;color:var(--text-faint);font-size:20px;flex:none;}
+.flow .fbox .flabel{font-family:var(--font-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+.flow .fbox p{font-size:13px;color:var(--text-dim);margin:0;line-height:1.5;}
+
+/* code / terminal boxes */
+.code-box{background:#0c0e14;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:14px;}
+.code-box .bar{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.bar .dots{display:flex;gap:6px;}
+.bar .dots span{width:9px;height:9px;border-radius:50%;background:var(--border);display:inline-block;}
+.bar .dots span:nth-child(1){background:#f2555a;opacity:.55;}
+.bar .dots span:nth-child(2){background:#f0a34e;opacity:.55;}
+.bar .dots span:nth-child(3){background:#5eead4;opacity:.55;}
+.bar .label{font-family:var(--font-m);font-size:11.5px;color:var(--text-faint);letter-spacing:.03em;}
+.copy-btn{font-family:var(--font-m);font-size:11px;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;transition:.15s;}
+.copy-btn:hover{color:var(--text);border-color:var(--accent-line);}
+.code-content{padding:15px 18px;font-family:var(--font-m);font-size:13px;line-height:1.6;color:#dfe3ee;white-space:pre-wrap;max-height:34vh;overflow-y:auto;}
+pre[class*="language-"]{margin:0;background:transparent!important;padding:15px 18px!important;font-size:12.5px!important;max-height:36vh;overflow:auto;line-height:1.55;}
+.code-box.small .code-content, .code-box.small pre{font-size:12px;}
+
+/* example / case card */
+.case{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:18px 22px;margin-top:6px;}
+.case .meta{font-family:var(--font-m);font-size:11px;color:var(--text-faint);letter-spacing:.04em;margin-bottom:10px;text-transform:uppercase;}
+.case p{font-size:14px;line-height:1.6;color:var(--text-dim);margin:0 0 10px 0;}
+.case p:last-child{margin-bottom:0;}
+.case .outcome{color:#c3c7d6;}
+.attrib{font-family:var(--font-m);font-size:11.5px;color:var(--text-faint);margin-top:12px;}
+
+/* table */
+table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px;}
+table.cmp th{font-family:var(--font-m);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);}
+table.cmp td{padding:10px 12px;border-bottom:1px solid var(--border-soft);color:var(--text-dim);line-height:1.5;}
+table.cmp tr:last-child td{border-bottom:none;}
+table.cmp td.tname{color:var(--text);font-weight:600;font-family:var(--font-m);font-size:12.5px;}
+
+/* callout */
+.callout{border:1px solid var(--accent-line);background:var(--accent-dim);border-radius:10px;padding:15px 20px;margin-top:16px;display:flex;gap:12px;align-items:flex-start;}
+.callout.danger{border-color:var(--red);background:var(--red-dim);}
+.callout .icon{font-size:16px;flex:none;margin-top:1px;}
+.callout p{font-size:13.5px;line-height:1.55;color:#dfe1ea;margin:0;}
+.callout b{color:var(--text);}
+
+.two-col-labels{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:6px;}
+.col-label{font-family:var(--font-m);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+
+/* footer / nav */
+.progress-top{position:fixed;top:0;left:0;height:3px;background:var(--accent, #5eead4);z-index:80;transition:width .35s ease, background .35s ease;box-shadow:0 0 8px var(--accent);}
+.rail{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:80;background:rgba(10,11,15,.55);padding:8px 14px;border-radius:30px;backdrop-filter:blur(6px);border:1px solid var(--border-soft);max-width:80vw;overflow-x:auto;}
+.rail .dot{width:7px;height:7px;border-radius:50%;background:#333850;cursor:pointer;transition:.2s;flex:none;}
+.rail .dot:hover{background:#555c78;}
+.rail .dot.active{background:var(--text);width:18px;border-radius:4px;}
+.rail .dot.p1.active{background:var(--teal);}
+.rail .dot.p2.active{background:var(--amber);}
+.rail .dot.p3.active{background:var(--blue);}
+.rail .gap{width:12px;}
+
+.navbtn{position:fixed;bottom:20px;z-index:80;background:var(--surface);border:1px solid var(--border);color:var(--text-dim);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:.15s;}
+.navbtn:hover{color:var(--text);border-color:var(--accent-line);}
+.navbtn.prev{left:24px;}
+.navbtn.next{right:24px;}
+.counter{position:fixed;bottom:32px;right:74px;z-index:80;font-family:var(--font-m);font-size:12px;color:var(--text-faint);}
+
+.clickzone{position:fixed;top:0;bottom:0;width:7vw;z-index:40;cursor:pointer;}
+.clickzone.left{left:0;}
+.clickzone.right{right:0;}
+
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+@media (max-width:900px){
+  .grid2,.two-col-labels{grid-template-columns:1fr;}
+  .grid3{grid-template-columns:1fr;}
+  .flow{flex-direction:column;}
+  .flow .farrow{transform:rotate(90deg);justify-content:center;padding:2px 0;}
+  .clickzone{width:10vw;}
+}
+
+/* Session 1 additions, built on the workshop deck styles */
+:root{--ok:#5eead4;--focus:#ffffff;}
+.slide{justify-content:safe center;}
+h1.title.small{font-size:clamp(26px,3.4vw,40px);max-width:none;}
+.mono{font-family:var(--font-m);color:var(--text);font-size:.92em;overflow-wrap:anywhere;}
+.body-text{font-size:17px;}
+.body-text.lead{font-size:18.5px;}
+.card p{font-size:15.5px;}
+.card h3{font-size:17.5px;}
+.flow .fbox p{font-size:15px;}
+.callout p{font-size:15.5px;}
+.agenda-list li{font-size:15.5px;}
+table.cmp{font-size:15px;}
+table.cmp td.tname{font-size:14px;overflow-wrap:anywhere;}
+table.cmp td.tname.ok{color:var(--ok);}
+table.cmp td.tname.warn{color:var(--amber);}
+table.cmp td.tname.err{color:var(--red);}
+table.cmp td.blank{font-family:var(--font-m);color:var(--text-faint);}
+.hint{text-transform:none;letter-spacing:0;color:var(--text-faint);}
+.code-content{font-size:14px;max-height:none;overflow-wrap:anywhere;}
+pre[class*="language-"]{font-size:14px!important;max-height:46vh;}
+.code-box.small .code-content,.code-box.small pre{font-size:13.5px!important;}
+.grid2.four{gap:14px;}
+.col-label.bad{color:var(--red);}
+.copy-btn{min-height:32px;}
+.reveal{font-family:var(--font-m);font-size:13.5px;color:var(--text);background:var(--surface2);border:1px solid var(--accent-line);border-radius:7px;padding:6px 12px;min-height:34px;cursor:pointer;text-align:left;}
+.reveal.shown{background:transparent;border-color:transparent;color:var(--accent);padding-left:0;cursor:default;}
+.task{background:var(--surface);border:1px solid var(--accent-line);border-radius:12px;padding:16px 20px;margin-top:16px;}
+.task .tag{margin-bottom:10px;text-transform:none;letter-spacing:.02em;font-size:12.5px;}
+.task .tag .mono{color:inherit;}
+.task ol{margin:0;padding-left:22px;}
+.task li{font-size:16px;line-height:1.55;color:var(--text-dim);margin-bottom:5px;}
+.task li:last-child{margin-bottom:0;}
+.task li b,.task p b{color:var(--text);}
+.task p{font-size:16px;line-height:1.55;color:var(--text-dim);margin:0;}
+.habits{margin:6px 0 0;padding-left:26px;max-width:80ch;}
+.habits li{font-size:19px;line-height:1.5;color:var(--text-dim);margin-bottom:14px;}
+.habits li b{color:var(--text);font-weight:600;}
+.navbtn{width:44px;height:44px;bottom:17px;}
+.counter{right:80px;}
+.rail .dot{position:relative;}
+.rail .dot::after{content:'';position:absolute;inset:-8px -2px;}
+button:focus-visible,.rail .dot:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+@media (max-height:800px){
+  .slide{padding:4vh 7vw 10vh;}
+  .kicker{margin-bottom:10px;}
+  h1.title.small{font-size:clamp(24px,3vw,33px);margin-bottom:10px;}
+  .body-text{font-size:16px;line-height:1.55;}
+  .body-text.lead{font-size:17px;}
+  .card{padding:14px 18px;}
+  .card p{font-size:15px;line-height:1.5;}
+  .callout{padding:11px 16px;margin-top:12px;}
+  .flow{margin:14px 0;}
+  table.cmp td{padding:7px 12px;}
+  .task{padding:12px 16px;margin-top:12px;}
+  .code-box{margin-top:10px;}
+  .code-content{padding:10px 14px;}
+  pre[class*="language-"]{padding:10px 14px!important;max-height:40vh;}
+  .habits li{font-size:18px;margin-bottom:10px;}
+}
+@media (max-width:900px){
+  .slide{padding:32px 16px 96px;}
+  table.cmp{display:block;overflow-x:auto;}
+  .clickzone{display:none;}
+  .counter{display:none;}
+}
+.slide.tall pre[class*="language-"]{max-height:54vh;}
+.slide.tallest pre[class*="language-"]{max-height:66vh;}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}
+</style>
+</head>
+<body>
+
+<div class="progress-top" id="progressTop" style="width:0%"></div>
+
+<div class="clickzone left" id="czLeft"></div>
+<div class="clickzone right" id="czRight"></div>
+
+<main class="deck" id="deck">
+
+<style>
+/* Session 2: prompts are plain English, so show them in the body font */
+.code-content.prompt{font-family:var(--font-b);font-size:15px;line-height:1.55;max-height:none;color:var(--text);}
+.code-box.small .code-content.prompt{font-size:14.5px;}
+.col-label.good{color:var(--ok);}
+.tr{display:block;color:var(--text-faint);font-size:13.5px;}
+.ba{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:20px;margin-top:6px;align-items:start;}
+.ba .code-box{margin-top:0;}
+.added{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px;}
+.added .chip{font-size:11.5px;padding:4px 10px;}
+.look{margin:0;padding-left:20px;}
+.look li{font-size:15px;line-height:1.5;color:var(--text-dim);margin-bottom:3px;}
+.look li b{color:var(--text);}
+.fix{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.2fr);gap:10px 18px;align-items:start;margin-top:8px;}
+.fix .weak{font-family:var(--font-m);font-size:14px;color:var(--red);padding-top:7px;}
+.fix .reveal{width:100%;font-family:var(--font-b);font-size:14.5px;line-height:1.5;}
+@media (max-width:900px){.ba,.fix{grid-template-columns:1fr;}}
+</style>
+
+<!-- TITLE -->
+<section class="slide" data-part="0" data-title="Title">
+  <div class="kicker">SESSION 2</div>
+  <h1 class="title">Prompt Engineering</h1>
+  <h2 class="subtitle">Same ChatGPT, much better answers. Today you'll type a lazy prompt and a careful prompt for the same job, and see for yourself how much the reply changes.</h2>
+  <div class="chips">
+    <span class="chip p1">the 5-part recipe</span><span class="chip p1">role &amp; context</span>
+    <span class="chip p2">before &amp; after</span><span class="chip p2">examples</span><span class="chip p2">follow-ups</span>
+    <span class="chip p3">your prompt kit</span>
+  </div>
+</section>
+
+<!-- AGENDA -->
+<section class="slide" data-part="0" data-title="Agenda">
+  <div class="kicker">TODAY'S SESSION</div>
+  <h1 class="title small">What We're Covering Today</h1>
+  <div class="grid3">
+    <div class="card" style="--accent:var(--teal);--accent-line:var(--teal-line);">
+      <div class="tag">PART 1 · WHY PROMPTS MATTER</div>
+      <ol class="agenda-list">
+        <li>The new helper at the shop</li>
+        <li>The 5-part prompt recipe</li>
+        <li>The stranger test</li>
+      </ol>
+    </div>
+    <div class="card" style="--accent:var(--amber);--accent-line:var(--amber-line);">
+      <div class="tag">PART 2 · BEFORE &amp; AFTER</div>
+      <ol class="agenda-list">
+        <li>Six everyday jobs, done twice</li>
+        <li>Four tricks: examples, questions, steps, fixed format</li>
+        <li>What never to paste</li>
+      </ol>
+    </div>
+    <div class="card" style="--accent:var(--blue);--accent-line:var(--blue-line);">
+      <div class="tag">PART 3 · BUILD IT</div>
+      <ol class="agenda-list">
+        <li>Fix weak prompts</li>
+        <li>A reusable support-reply prompt</li>
+        <li>Start your own prompt kit</li>
+      </ol>
+    </div>
+  </div>
+  <p class="body-text" style="margin-top:22px;"><b>By the end of today,</b> you'll have a prompt you can reuse every day, and you'll know why it works better than the one you used to type.</p>
+</section>
+
+<!-- SETUP -->
+<section class="slide" data-part="0" data-title="Set up">
+  <div class="kicker">BEFORE WE START · 3 MINUTES</div>
+  <h1 class="title small">Open ChatGPT, and Learn the Fair-Test Rule</h1>
+  <p class="body-text">Open <span class="mono">chatgpt.com</span> in your browser or the ChatGPT app, and sign in. Every prompt in this session has a <b>Copy</b> button, so you don't need to type it out.</p>
+  <div class="grid2">
+    <div class="card accent">
+      <div class="tag">THE FAIR-TEST RULE</div>
+      <h3>Start a New chat for every prompt</h3>
+      <p>ChatGPT remembers everything earlier in the same chat. If you paste the "after" prompt under the "before" one, it already knows the details, so the test isn't fair.</p>
+    </div>
+    <div class="card">
+      <div class="tag">DON'T WORRY IF</div>
+      <h3>Your reply is different from your neighbour's</h3>
+      <p>ChatGPT doesn't give the same words twice, and it may remember things about you from earlier chats. That's normal. Compare how useful the replies are, not the exact words.</p>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>How we'll compare:</b> for each pair, ask yourself one question. <b>Could I use this reply as it is, without fixing it?</b></p></div>
+</section>
+
+<!-- HOOK -->
+<section class="slide" data-part="1" data-title="The new helper">
+  <div class="kicker">PART 1 · WHY PROMPTS MATTER</div>
+  <h1 class="title small">ChatGPT Is a Very Fast New Helper</h1>
+  <p class="body-text lead">On his first day at your shop, you tell the new helper "Go get vegetables." He comes back with 5 kg of brinjal. He did what you said. You just didn't say enough.</p>
+  <div class="flow">
+    <div class="fbox"><div class="flabel">You said</div><p>"Get vegetables."</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><div class="flabel">He had to guess</div><p>Which ones? How much? What budget? Which shop?</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">What works</div><p>"1 kg tomato, half kg onion, one bunch coriander. Under Rs 150, from the shop near the bus stop."</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>ChatGPT is that helper.</b> It's quick and willing, but it knows nothing about your situation. Whatever you leave out, it fills with a guess, and a guess gives you a general answer that fits nobody.</p></div>
+</section>
+
+<!-- WORDS -->
+<section class="slide" data-part="1" data-title="Two words">
+  <div class="kicker">PART 1 · TWO WORDS YOU'LL HEAR</div>
+  <h1 class="title small">Prompt, and Prompt Engineering</h1>
+  <div class="grid2">
+    <div class="card accent">
+      <div class="tag">PROMPT</div>
+      <h3>The message you type to the AI</h3>
+      <p>Anything you type into the box is a prompt: a question, an instruction, or a pasted email with "reply to this" under it.</p>
+    </div>
+    <div class="card accent">
+      <div class="tag">PROMPT ENGINEERING</div>
+      <h3>Writing that message so the first reply is usable</h3>
+      <p>It sounds technical, but it's a writing skill. It means giving clear instructions, the way a good manager briefs a new team member.</p>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">✓</span><p><b>Why it matters later:</b> when you call an AI from Python in the coming sessions, there's no chat to fix things in. Your program sends one prompt and must use whatever comes back. A well-written prompt is what makes that work.</p></div>
+</section>
+
+<!-- RECIPE -->
+<section class="slide" data-part="1" data-title="The 5-part recipe">
+  <div class="kicker">PART 1 · THE RECIPE</div>
+  <h1 class="title small">A Good Prompt Has 5 Parts</h1>
+  <table class="cmp">
+    <thead><tr><th>Part</th><th>It answers</th><th>Example line</th></tr></thead>
+    <tbody>
+      <tr><td class="tname ok">1. Role</td><td>Who should the AI act as?</td><td>"You are a friendly travel planner for families."</td></tr>
+      <tr><td class="tname ok">2. Task</td><td>What exactly do you want done?</td><td>"Plan a 2-day trip to Mysuru."</td></tr>
+      <tr><td class="tname ok">3. Context</td><td>What does it need to know that only you know?</td><td>"My parents are 68 and 70 and can't walk much."</td></tr>
+      <tr><td class="tname ok">4. Format</td><td>How should the answer look?</td><td>"Give a table with Time, Place and Cost."</td></tr>
+      <tr><td class="tname ok">5. Limits</td><td>What are the rules or things to avoid?</td><td>"Total budget Rs 8,000. Vegetarian food only."</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><span class="icon">→</span><p><b>Context</b> means the background facts: who it's for, what happened, and what you already have. It's the part people leave out most, and the one that changes the answer most.</p></div>
+</section>
+
+<!-- STRANGER TEST -->
+<section class="slide" data-part="1" data-title="The stranger test">
+  <div class="kicker">PART 1 · ONE QUICK CHECK</div>
+  <h1 class="title small">The Stranger Test</h1>
+  <p class="body-text lead">Before you press Enter, imagine handing your prompt to a stranger who has never met you.</p>
+  <div class="card accent" style="margin-top:14px;">
+    <h3>Could they do the job well without asking you a single question?</h3>
+    <p>If they'd need to ask "for whom?", "how long?", "how much?" or "in which language?", put that answer in your prompt.</p>
+  </div>
+  <div class="grid2" style="margin-top:16px;">
+    <div class="card"><div class="tag">YOU DON'T ALWAYS NEED ALL 5</div><p>"What's the capital of Karnataka?" needs no role or format. Use the recipe when the answer depends on <b>your</b> situation.</p></div>
+    <div class="card"><div class="tag">LONGER ISN'T THE GOAL</div><p>A long prompt full of fluff doesn't help. Every line should be a fact or a rule the AI couldn't guess.</p></div>
+  </div>
+</section>
+
+<!-- EX 1 LEAVE -->
+<section class="slide" data-part="2" data-title="Leave email">
+  <div class="kicker">PART 2 · BEFORE &amp; AFTER · 1 OF 6</div>
+  <h1 class="title small">A Leave Email to Your Manager</h1>
+  <div class="ba">
+    <div>
+      <div class="col-label bad">Before</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Write a leave letter.</div></div>
+    </div>
+    <div>
+      <div class="col-label good">After</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Write a short, polite email to my manager, Priya, asking for leave on Monday 14 and Tuesday 15 December.
+
+Reason: my mother has a small surgery in Mysuru and I need to be with her. My teammate Arjun will handle my client calls. I'll be reachable on phone for anything urgent.
+
+Keep it under 100 words, in simple English, without dramatic language. Give me a subject line too.</div></div>
+      <div class="added"><span class="chip p1">Task</span><span class="chip p1">Context</span><span class="chip p1">Format</span><span class="chip p1">Limits</span></div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">?</span><p><b>Look for in the reply:</b> Did "before" give you blanks like [Your Name] and [Date] to fill in? Did it sound like a school-essay letter? Can you send "after" almost as it is?</p></div>
+</section>
+
+<!-- EX 2 WHATSAPP -->
+<section class="slide" data-part="2" data-title="WhatsApp offer">
+  <div class="kicker">PART 2 · BEFORE &amp; AFTER · 2 OF 6</div>
+  <h1 class="title small">A Festival Offer on WhatsApp</h1>
+  <p class="body-text">Cauvery Fresh is a <b>made-up</b> grocery shop in Mysuru that we'll use all through the course.</p>
+  <div class="ba">
+    <div>
+      <div class="col-label bad">Before</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Write a Sankranti offer message for my shop.</div></div>
+    </div>
+    <div>
+      <div class="col-label good">After</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">You write WhatsApp messages for Cauvery Fresh, a small grocery shop in Mysuru. Our customers are mostly families and elderly people.
+
+Write a Sankranti offer message. Offer: 10% off on ellu-bella mix, jaggery and sugarcane, from 12 to 15 January only. Free home delivery on orders above Rs 499.
+
+Write it in simple English, then the same message in Kannada. Keep each under 60 words, use at most 3 emojis, and end with "Reply YES to order".</div></div>
+      <div class="added"><span class="chip p1">Role</span><span class="chip p1">Context</span><span class="chip p1">Format</span><span class="chip p1">Limits</span></div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">?</span><p><b>Look for:</b> Did "before" invent its own discount? That's a problem, because customers would expect it. Is "after" short enough to read on a phone? Ask a Kannada speaker whether the Kannada sounds natural.</p></div>
+</section>
+
+<!-- EX 3 TRIP -->
+<section class="slide" data-part="2" data-title="Family trip">
+  <div class="kicker">PART 2 · BEFORE &amp; AFTER · 3 OF 6</div>
+  <h1 class="title small">A Weekend Trip With Your Parents</h1>
+  <div class="ba">
+    <div>
+      <div class="col-label bad">Before</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Plan a trip to Mysuru.</div></div>
+    </div>
+    <div>
+      <div class="col-label good">After</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">You are a travel planner who plans easy trips for families with elderly people.
+
+Plan a Saturday-Sunday trip to Mysuru for 4 people from Bengaluru: me, my wife, and my parents aged 68 and 70. My father has knee pain, so no long walks or many steps. We'll travel by train. Total budget: Rs 8,000, not counting train tickets. Vegetarian food only.
+
+Give a table for each day with columns: Time, Place, Why it suits us, Approx cost. Mark any timing or price you're not sure about, so I can check it.</div></div>
+      <div class="added"><span class="chip p1">Role</span><span class="chip p1">Context</span><span class="chip p1">Format</span><span class="chip p1">Limits</span></div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">?</span><p><b>Look for:</b> Does "before" send everyone up Chamundi Hill on foot? Does "after" avoid the walking? The last line matters: ChatGPT can get timings and prices wrong, so asking it to mark its guesses tells you what to check.</p></div>
+</section>
+
+<!-- EX 4 UPI -->
+<section class="slide" data-part="2" data-title="Explain UPI">
+  <div class="kicker">PART 2 · BEFORE &amp; AFTER · 4 OF 6</div>
+  <h1 class="title small">Explain Something to Your Mother</h1>
+  <div class="ba">
+    <div>
+      <div class="col-label bad">Before</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Explain UPI.</div></div>
+    </div>
+    <div>
+      <div class="col-label good">After</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">My mother is 65. She has a basic smartphone and is scared of online payments.
+
+Explain how she can pay the vegetable vendor by scanning his QR code with a UPI app, in 5 very simple steps. Write it the way a caring son or daughter would talk to her. Don't use words like "interface", "VPA" or "authenticate".
+
+Then give her 3 warning signs of a UPI scam, each in one line.</div></div>
+      <div class="added"><span class="chip p1">Context</span><span class="chip p1">Task</span><span class="chip p1">Format</span><span class="chip p1">Limits</span></div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">?</span><p><b>Look for:</b> "Before" probably explains what UPI <i>is</i>, with banking words. "After" explains what to <i>do</i>. Same topic, but a different audience, so you get a different answer. <b>Who is it for?</b> is often the most useful line in a prompt.</p></div>
+</section>
+
+<!-- EX 5 SUPPORT -->
+<section class="slide" data-part="2" data-title="Angry customer">
+  <div class="kicker">PART 2 · BEFORE &amp; AFTER · 5 OF 6</div>
+  <h1 class="title small">Replying to an Angry Customer</h1>
+  <div class="ba">
+    <div>
+      <div class="col-label bad">Before</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Reply to this customer: "I ordered at 7 am, got it at 9.30. The milk packet had burst. Worst service. Never again."</div></div>
+    </div>
+    <div>
+      <div class="col-label good">After</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">You are a customer support agent for Cauvery Fresh, a grocery delivery shop. Reply to this customer on WhatsApp:
+
+"I ordered at 7 am, got it at 9.30. The milk packet had burst. Worst service. Never again."
+
+Facts: order CF-2041 was 2 hours late because of heavy rain. We will refund Rs 58 for the milk today, and give a Rs 50 coupon for the next order.
+
+Rules: say sorry once, sincerely. Don't blame the customer or the rain too much. Don't promise anything except the refund and coupon. Under 80 words, warm and human, not robotic.</div></div>
+      <div class="added"><span class="chip p1">Role</span><span class="chip p1">Context</span><span class="chip p1">Format</span><span class="chip p1">Limits</span></div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">?</span><p><b>Look for:</b> Did "before" promise things the shop never agreed to, like a full refund or "it will never happen again"? In a real business, an AI promise can cost money. The <b>Limits</b> part stops that.</p></div>
+</section>
+
+<!-- EX 6 FOLLOW-UPS -->
+<section class="slide" data-part="2" data-title="Follow-ups">
+  <div class="kicker">PART 2 · BEFORE &amp; AFTER · 6 OF 6</div>
+  <h1 class="title small">Don't Start Again. Follow Up.</h1>
+  <p class="body-text">A first reply is a first draft. In the <b>same chat</b>, one short line can fix it. Stay in the chat for the leave email, and try these one by one.</p>
+  <div class="grid2">
+    <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">follow-ups to try</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Make it shorter: 3 sentences only.
+Make it a bit more formal. My manager is senior.
+Write it in Kannada, the way people really talk.
+Give me 2 more versions with different openings.
+What did you assume about me? List your guesses.</div></div>
+    <div class="card">
+      <div class="tag">WHEN TO START A NEW CHAT</div>
+      <p>If the chat has gone the wrong way, follow-ups pile on top of the mistake. Start a <b>New chat</b> with a better first prompt instead.</p>
+      <p>Last line on the left is a useful trick: asking what it <b>assumed</b> shows you the context you forgot to give.</p>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>A good habit:</b> when a follow-up fixes something, add that line to your first prompt next time. That's how your prompts get better.</p></div>
+</section>
+
+<!-- TRICK 1 EXAMPLES -->
+<section class="slide" data-part="2" data-title="Trick: give examples">
+  <div class="kicker">PART 2 · TRICK 1 OF 4</div>
+  <h1 class="title small">Show It an Example</h1>
+  <p class="body-text">Want answers in a fixed style? Show one or two finished examples and it copies the pattern. This is called <b>few-shot prompting</b>: "shots" means examples.</p>
+  <div class="ba">
+    <div>
+      <div class="col-label bad">Before</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Sort these customer messages:
+1. Where is my order? It's been 3 hours.
+2. The tomatoes were rotten.
+3. I was charged twice!</div></div>
+    </div>
+    <div>
+      <div class="col-label good">After</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Sort customer messages for a grocery delivery shop. Use only these types: Delivery, Quality, Payment, Question. Urgency is High or Low.
+
+Examples:
+"Milk not delivered yet, kids need it" → Delivery | High
+"Do you sell organic rice?" → Question | Low
+
+Now sort these, one per line, in the same format:
+1. Where is my order? It's been 3 hours.
+2. The tomatoes were rotten.
+3. I was charged twice!</div></div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">?</span><p><b>Look for:</b> "Before" invents its own groups. "After" gives three tidy lines you could paste into a sheet. Did "charged twice" get High?</p></div>
+</section>
+
+<!-- TRICK 2 ASK QUESTIONS -->
+<section class="slide" data-part="2" data-title="Trick: ask me first">
+  <div class="kicker">PART 2 · TRICK 2 OF 4</div>
+  <h1 class="title small">Let It Ask You Questions First</h1>
+  <p class="body-text">Not sure what context to give? Ask ChatGPT to interview you before it answers. This is useful for decisions like buying, choosing or planning.</p>
+  <div class="ba">
+    <div>
+      <div class="col-label bad">Before</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Which phone should I buy for my father?</div></div>
+    </div>
+    <div>
+      <div class="col-label good">After</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">I want to buy a phone for my father. Before you suggest anything, ask me up to 5 questions, one at a time, to understand what he needs.
+
+After my answers, suggest 2 kinds of phone that fit, and explain why in simple words. Tell me which features to check in the shop.</div></div>
+    </div>
+  </div>
+  <div class="callout danger"><span class="icon">!</span><p><b>Check prices and models yourself.</b> ChatGPT's knowledge stops at a certain date, and phone prices change every month. Use it to work out <b>what to look for</b>, then check today's price in the shop or on the store's website.</p></div>
+</section>
+
+<!-- TRICK 3 STEP BY STEP -->
+<section class="slide" data-part="2" data-title="Trick: step by step">
+  <div class="kicker">PART 2 · TRICK 3 OF 4</div>
+  <h1 class="title small">Ask It to Show Its Working</h1>
+  <p class="body-text">For anything with numbers, ask for steps. That makes mistakes easier to spot, and you can check each step like a school maths answer.</p>
+  <div class="ba">
+    <div>
+      <div class="col-label bad">Before</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Ravi paid Rs 4,800 for the hotel, Asha paid Rs 2,100 for fuel, Kiran paid Rs 1,500 for food, and Meena paid nothing. Who owes whom?</div></div>
+    </div>
+    <div>
+      <div class="col-label good">After</div>
+      <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Four friends went on a trip and want to share the cost equally. Ravi paid Rs 4,800 for the hotel, Asha paid Rs 2,100 for fuel, Kiran paid Rs 1,500 for food, and Meena paid nothing.
+
+Work it out step by step: the total, each person's share, and how much each person paid more or less than their share. Show this in a table. Then give the fewest UPI payments needed to settle up. Finally, check your maths.</div></div>
+    </div>
+  </div>
+  <div class="task compact"><div class="tag">CHECK ITS ANSWER</div><p>Did ChatGPT get it right? <button class="reveal" type="button" data-answer="Total Rs 8,400, so each share is Rs 2,100. Meena pays Ravi Rs 2,100, and Kiran pays Ravi Rs 600. Asha owes nothing.">Click to see the right answer</button></p></div>
+</section>
+
+<!-- TRICK 4 FIXED FORMAT -->
+<section class="slide" data-part="2" data-title="Trick: fixed format">
+  <div class="kicker">PART 2 · TRICK 4 OF 4</div>
+  <h1 class="title small">Ask for an Exact Format</h1>
+  <p class="body-text">When a person reads the answer, a table or list is enough. When a <b>program</b> reads it, you ask for a strict format called <b>JSON</b>: labelled data that Python can read. You'll do this from Python soon.</p>
+  <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">prompt</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">Read this customer message and pull out the details.
+
+Message: "Hi, this is Lakshmi from Vijayanagar. I ordered 2 kg rice and 1 litre oil yesterday but got only the rice. Please send the oil today."
+
+Reply with only JSON, no other words, using exactly these keys:
+{"name": "", "area": "", "items_ordered": [], "items_missing": [], "wants": ""}</div></div>
+  <div class="callout"><span class="icon">?</span><p><b>Look for:</b> Did it reply with only the JSON, or add a sentence before it? Run it twice in new chats. Are the keys exactly the same both times? A program needs the same shape every time. This message and this name are made up.</p></div>
+</section>
+
+<!-- SAFETY -->
+<section class="slide" data-part="2" data-title="What never to paste">
+  <div class="kicker">PART 2 · STAY SAFE</div>
+  <h1 class="title small">What Never Goes Into a Prompt</h1>
+  <div class="grid2">
+    <div class="card" style="--accent:var(--red);--accent-line:var(--red);">
+      <div class="tag warn">NEVER PASTE</div>
+      <ol class="look">
+        <li><b>OTPs, passwords and UPI PINs</b>, ever</li>
+        <li><b>Aadhaar, PAN or bank account numbers</b></li>
+        <li><b>Real customers' names, phones and addresses</b></li>
+        <li><b>Your company's private files</b>, unless your company allows it</li>
+      </ol>
+    </div>
+    <div class="card">
+      <div class="tag">DO THIS INSTEAD</div>
+      <p>Replace real details with made-up ones, like we did with order <span class="mono">CF-2041</span>. ChatGPT writes the same reply for a fake name as for a real one.</p>
+      <p>Then paste the real details into the final message yourself.</p>
+    </div>
+  </div>
+  <div class="callout danger"><span class="icon">!</span><p><b>Remember: it can make things up.</b> It writes wrong facts in the same confident tone as right ones. Check prices, timings, laws, medicine and anything you'll send to a customer, using an official source.</p></div>
+</section>
+
+<!-- YOUR TURN 1 FIX -->
+<section class="slide" data-part="3" data-title="Your turn: fix these">
+  <div class="kicker">PART 3 · YOUR TURN 1 · 10 MINUTES</div>
+  <h1 class="title small">Fix These Weak Prompts</h1>
+  <p class="body-text">For each one, write a better prompt using the recipe, and run both in new chats. Then click to see one possible better version. Yours can be different and still be good.</p>
+  <div class="fix">
+    <div class="weak">Write a birthday message.</div>
+    <button class="reveal" type="button" data-answer="Write a warm WhatsApp birthday message for my grandmother, who turns 80 on Sunday. Everyone in the family loves her bisi bele bath. Write it in Kannada and in English, under 40 words each, with no more than 2 emojis.">Click for one possible answer</button>
+    <div class="weak">Make a lunch plan.</div>
+    <button class="reveal" type="button" data-answer="Plan school lunch boxes for my 10-year-old daughter for Monday to Saturday. Vegetarian, no nuts (school rule), and each one must take under 20 minutes to cook in the morning. Give a table: Day, Dish, Cooking time, Ingredients to buy.">Click for one possible answer</button>
+    <div class="weak">Tell me about electric scooters.</div>
+    <button class="reveal" type="button" data-answer="I ride 25 km a day in Bengaluru traffic, and I can charge at home overnight. Explain in simple words what to compare when buying an electric scooter: range, charging time, battery warranty and service. Give a checklist I can take to the showroom. Don't name brands or prices.">Click for one possible answer</button>
+    <div class="weak">Improve my resume.</div>
+    <button class="reveal" type="button" data-answer="Act as a hiring manager for customer support jobs. Here is my resume summary: [paste it, without your phone number or address]. I have 3 years in a call centre and I'm applying for a team lead role. Point out the 3 weakest lines, and rewrite the summary in under 60 words.">Click for one possible answer</button>
+  </div>
+</section>
+
+<!-- TEMPLATE -->
+<section class="slide" data-part="3" data-title="A reusable prompt">
+  <div class="kicker">PART 3 · THE MAIN BUILD</div>
+  <h1 class="title small">A Prompt You Write Once and Reuse</h1>
+  <p class="body-text">Support staff answer similar messages all day. Instead of writing a new prompt each time, keep one <b>template</b>: a prompt with blanks in [BRACKETS] that you fill in for each customer.</p>
+  <div class="code-box small"><div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">support reply template</div><button class="copy-btn" type="button">Copy</button></div><div class="code-content prompt">You are a customer support agent for Cauvery Fresh, a grocery delivery shop in Mysuru. Reply to the customer message below on WhatsApp.
+
+Customer message: [PASTE MESSAGE]
+What really happened: [FACTS FROM THE ORDER]
+What we can offer: [REFUND / REPLACEMENT / NOTHING]
+
+Rules:
+- Say sorry once if we made a mistake. Don't say sorry if we didn't.
+- Offer only what is written above. Never promise anything else.
+- Under 80 words. Warm and simple, like a helpful shop owner.
+- Reply in the same language the customer used.
+- If the message is unclear, ask one short question instead of guessing.</div></div>
+  <div class="callout"><span class="icon">→</span><p><b>The rules are the real value.</b> Anyone on the team can use this template and get replies in the same safe style.</p></div>
+</section>
+
+<!-- YOUR TURN 2 TEST TEMPLATE -->
+<section class="slide" data-part="3" data-title="Your turn: test it">
+  <div class="kicker">PART 3 · YOUR TURN 2 · 15 MINUTES</div>
+  <h1 class="title small">Test the Template on 3 Customers</h1>
+  <p class="body-text">Copy the template. Fill in the blanks for each customer below, and use a new chat each time. These customers are made up.</p>
+  <table class="cmp">
+    <thead><tr><th>Customer message</th><th>What really happened</th><th>What we can offer</th></tr></thead>
+    <tbody>
+      <tr><td>"Onions were missing from my order!!"</td><td>Onions were out of stock. The bill didn't charge for them.</td><td>Deliver onions free tomorrow morning</td></tr>
+      <tr><td>"ನನ್ನ ಆರ್ಡರ್ ಇನ್ನೂ ಬಂದಿಲ್ಲ" <span class="tr">(My order hasn't come yet)</span></td><td>The delivery person is 10 minutes away.</td><td>Nothing. It's on the way</td></tr>
+      <tr><td>"Your app charged me twice, I want my money NOW"</td><td>One payment failed and will return to the bank in 3 to 5 working days.</td><td>Nothing extra. Explain the timeline</td></tr>
+    </tbody>
+  </table>
+  <div class="task compact"><div class="tag">CHECK EACH REPLY</div><p>Did it follow <b>every</b> rule? Was the Kannada reply in Kannada? Did it say sorry when we did nothing wrong? Did it promise anything extra? If it broke a rule, make that rule clearer in the template and try again.</p></div>
+</section>
+
+<!-- YOUR TURN 3 OWN PROMPT -->
+<section class="slide" data-part="3" data-title="Your turn: your own">
+  <div class="kicker">PART 3 · YOUR TURN 3 · 15 MINUTES</div>
+  <h1 class="title small">Your Own Before and After</h1>
+  <p class="body-text">Pick something from your own life or work this week.</p>
+  <div class="task">
+    <div class="tag">STEPS</div>
+    <ol>
+      <li><b>Write it the lazy way</b>, the way you'd normally type it. Run it in a new chat.</li>
+      <li><b>Mark what's missing</b> using the 5 parts: Role, Task, Context, Format, Limits.</li>
+      <li><b>Rewrite it</b>, and add one trick: an example, "ask me questions first", "step by step" or a fixed format.</li>
+      <li><b>Run it in a new chat</b> and compare. Could you use the second reply as it is?</li>
+      <li><b>Share it:</b> two volunteers read their before and after prompts to the class.</li>
+    </ol>
+  </div>
+  <div class="grid3" style="margin-top:16px;">
+    <div class="card"><div class="tag">IDEAS · HOME</div><p>A meal plan, a complaint to your apartment association, a reply to a relative</p></div>
+    <div class="card"><div class="tag">IDEAS · WORK</div><p>A meeting summary, a follow-up email, a short training note for a new joiner</p></div>
+    <div class="card"><div class="tag">IDEAS · LEARNING</div><p>"Explain this Python error to me like I'm new", "Quiz me on lists and dicts"</p></div>
+  </div>
+</section>
+
+<!-- RECAP -->
+<section class="slide" data-part="0" data-title="Recap">
+  <div class="kicker">WRAP-UP</div>
+  <h1 class="title small">What to Remember</h1>
+  <ol class="habits">
+    <li><b>ChatGPT is a fast new helper.</b> Whatever you leave out, it fills with a guess.</li>
+    <li><b>Use the recipe:</b> Role, Task, Context, Format, Limits. Context changes the answer most.</li>
+    <li><b>Use the four tricks:</b> show an example, let it ask you first, ask for steps, ask for an exact format.</li>
+    <li><b>Follow up</b> in the same chat to polish. <b>Start a new chat</b> when it's gone the wrong way.</li>
+    <li><b>Never paste private data,</b> and <b>check facts</b> before you send or act on them.</li>
+  </ol>
+</section>
+
+<!-- PRACTICE -->
+<section class="slide" data-part="0" data-title="Practice">
+  <div class="kicker">PRACTICE BEFORE NEXT SESSION</div>
+  <h1 class="title small">Start Your Prompt Kit</h1>
+  <p class="body-text lead">A prompt kit is a note on your phone or laptop with the prompts you use again and again, with [BLANKS] to fill in.</p>
+  <div class="task">
+    <div class="tag">DO THIS</div>
+    <ol>
+      <li>Make <b>3 templates</b> with blanks, like the support reply template. One for home, one for work, and one of your choice.</li>
+      <li>Use each one at least <b>twice</b> this week on real tasks, with fake names and numbers in place of private ones.</li>
+      <li>Each time a reply needs fixing, add a rule to the template so it doesn't happen again.</li>
+      <li>Bring your <b>best before-and-after pair</b> to share at the start of next session.</li>
+    </ol>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>Next session:</b> back to Python. You'll build your first AI agent: Gemini plus tools that you write yourself.</p></div>
+</section>
+
+</main>
+
+<div class="rail" id="rail"></div>
+<button class="navbtn prev" id="btnPrev" type="button" aria-label="Previous slide">←</button>
+<button class="navbtn next" id="btnNext" type="button" aria-label="Next slide">→</button>
+<div class="counter" id="counter"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length, idx = 0;
+  var rail = document.getElementById('rail');
+  var progressTop = document.getElementById('progressTop');
+  var counter = document.getElementById('counter');
+  var partColor = {'1':'var(--teal)','2':'var(--amber)','3':'var(--blue)','0':'var(--violet)'};
+  var lastPart = null;
+
+  slides.forEach(function(slide, i){
+    var part = slide.getAttribute('data-part');
+    if(lastPart !== null && lastPart !== part){
+      var gap = document.createElement('div');
+      gap.className = 'gap';
+      rail.appendChild(gap);
+    }
+    var dot = document.createElement('div');
+    dot.className = 'dot' + (part !== '0' ? ' p' + part : '');
+    dot.dataset.index = i;
+    dot.title = slide.getAttribute('data-title') || ('Slide ' + (i + 1));
+    dot.tabIndex = 0;
+    dot.setAttribute('role', 'button');
+    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1) + ': ' + dot.title);
+    dot.addEventListener('click', function(){ goTo(i); });
+    dot.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ goTo(i); } });
+    rail.appendChild(dot);
+    lastPart = part;
+  });
+  var dots = rail.querySelectorAll('.dot');
+
+  function render(){
+    slides.forEach(function(slide, i){ slide.classList.toggle('active', i === idx); });
+    dots.forEach(function(dot, i){ dot.classList.toggle('active', i === idx); });
+    progressTop.style.width = (total > 1 ? (idx / (total - 1)) * 100 : 0) + '%';
+    progressTop.style.background = partColor[slides[idx].getAttribute('data-part')] || 'var(--teal)';
+    counter.textContent = String(idx + 1).padStart(2, '0') + ' / ' + total;
+    slides[idx].scrollTop = 0;
+  }
+  function goTo(i){ idx = Math.max(0, Math.min(total - 1, i)); render(); }
+  function next(){ goTo(idx + 1); }
+  function prev(){ goTo(idx - 1); }
+
+  document.getElementById('btnNext').addEventListener('click', next);
+  document.getElementById('btnPrev').addEventListener('click', prev);
+  document.getElementById('czLeft').addEventListener('click', prev);
+  document.getElementById('czRight').addEventListener('click', next);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown'){ next(); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ prev(); }
+    else if(e.key === 'Home'){ goTo(0); }
+    else if(e.key === 'End'){ goTo(total - 1); }
+    else if(e.key === ' ' && !e.target.closest('button, [role="button"]')){ e.preventDefault(); next(); }
+  });
+
+  function fallbackCopy(text){
+    var area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var box = btn.closest('.code-box');
+      var content = box.querySelector('.code-content') || box.querySelector('pre');
+      var text = content ? content.innerText : '';
+      function done(){
+        btn.textContent = 'Copied';
+        setTimeout(function(){ btn.textContent = 'Copy'; }, 1300);
+      }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    });
+  });
+
+  document.querySelectorAll('.reveal').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      btn.textContent = btn.dataset.answer;
+      btn.classList.add('shown');
+    });
+  });
+
+  var startX = null;
+  document.addEventListener('touchstart', function(e){ startX = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(startX === null){ return; }
+    var moved = e.changedTouches[0].clientX - startX;
+    if(Math.abs(moved) > 60){ if(moved < 0){ next(); } else { prev(); } }
+    startX = null;
+  }, {passive:true});
+
+  render();
+  if(window.Prism){ Prism.highlightAll(); }
+})();
+</script>
+</body>
+</html>

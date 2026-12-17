@@ -1,0 +1,1054 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>REST APIs &amp; Authentication</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css">
+<style>
+:root{
+  --bg:#0a0b0f;
+  --bg2:#0d0f15;
+  --surface:#131620;
+  --surface2:#171b28;
+  --border:#242a3a;
+  --border-soft:#1b2030;
+  --text:#eceef4;
+  --text-dim:#9298ac;
+  --text-faint:#5a6079;
+  --teal:#5eead4;
+  --teal-dim:rgba(94,234,212,.10);
+  --teal-line:rgba(94,234,212,.35);
+  --amber:#f0a34e;
+  --amber-dim:rgba(240,163,78,.10);
+  --amber-line:rgba(240,163,78,.35);
+  --blue:#6ea8fe;
+  --blue-dim:rgba(110,168,254,.10);
+  --blue-line:rgba(110,168,254,.35);
+  --red:#f2555a;
+  --red-dim:rgba(242,85,90,.12);
+  --violet:#b3a1ff;
+  --violet-dim:rgba(179,161,255,.10);
+  --accent:var(--teal);
+  --accent-dim:var(--teal-dim);
+  --accent-line:var(--teal-line);
+  --font-d:'Space Grotesk',sans-serif;
+  --font-b:'Inter',sans-serif;
+  --font-m:'JetBrains Mono',monospace;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:var(--font-b);height:100%;overflow:hidden;}
+body{background-image:radial-gradient(circle at 15% 8%, rgba(94,234,212,.05), transparent 40%),radial-gradient(circle at 85% 92%, rgba(110,168,254,.05), transparent 40%);}
+
+.deck{position:relative;width:100vw;height:100vh;overflow:hidden;}
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;justify-content:center;
+  padding:6.5vh 9vw 11vh 9vw;
+  opacity:0;visibility:hidden;
+  transform:translateY(10px);
+  transition:opacity .38s ease, transform .38s ease;
+  overflow-y:auto;
+}
+.slide.active{opacity:1;visibility:visible;transform:translateY(0);pointer-events:auto;}
+.slide[data-part="1"]{--accent:var(--teal);--accent-dim:var(--teal-dim);--accent-line:var(--teal-line);}
+.slide[data-part="2"]{--accent:var(--amber);--accent-dim:var(--amber-dim);--accent-line:var(--amber-line);}
+.slide[data-part="3"]{--accent:var(--blue);--accent-dim:var(--blue-dim);--accent-line:var(--blue-line);}
+.slide[data-part="0"]{--accent:var(--violet);--accent-dim:var(--violet-dim);--accent-line:rgba(179,161,255,.35);}
+
+.kicker{
+  font-family:var(--font-m);font-size:12px;letter-spacing:.14em;text-transform:uppercase;
+  color:var(--accent);margin-bottom:18px;display:flex;align-items:center;gap:10px;
+}
+.kicker::before{content:'';width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block;flex:none;box-shadow:0 0 10px var(--accent);}
+
+h1.title{font-family:var(--font-d);font-weight:700;font-size:clamp(28px,4.2vw,50px);line-height:1.1;margin:0 0 16px 0;letter-spacing:-.01em;max-width:22ch;}
+h2.subtitle{font-family:var(--font-b);font-weight:400;font-size:clamp(15px,1.7vw,19px);color:var(--text-dim);line-height:1.55;max-width:58ch;margin:0 0 30px 0;}
+.sr{font-family:var(--font-m);font-size:13px;color:var(--text-faint);margin-top:2px;}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:8px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:8px;}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 22px;}
+.card.accent{border-color:var(--accent-line);background:linear-gradient(180deg, var(--accent-dim), transparent 60%),var(--surface);}
+.card h3{font-family:var(--font-d);font-size:16.5px;margin:0 0 10px 0;color:var(--text);}
+.card p{font-size:14px;line-height:1.6;color:var(--text-dim);margin:0;}
+.card p+p{margin-top:8px;}
+.tag{display:inline-block;font-family:var(--font-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;padding:3px 9px;border-radius:20px;border:1px solid var(--accent-line);color:var(--accent);margin-bottom:12px;}
+.tag.warn{border-color:var(--red);color:var(--red);}
+
+.body-text{font-size:15.5px;line-height:1.7;color:var(--text-dim);max-width:76ch;}
+.body-text b, .body-text strong{color:var(--text);font-weight:600;}
+.body-text.lead{font-size:17px;color:#c3c7d6;max-width:80ch;}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+.chip{font-family:var(--font-m);font-size:12px;padding:6px 12px;border-radius:20px;border:1px solid var(--border);color:var(--text-dim);background:var(--surface);}
+.chip.p1{border-color:var(--teal-line);color:var(--teal);}
+.chip.p2{border-color:var(--amber-line);color:var(--amber);}
+.chip.p3{border-color:var(--blue-line);color:var(--blue);}
+
+.agenda-list{list-style:none;margin:16px 0 0 0;padding:0;counter-reset:agenda;}
+.agenda-list li{counter-increment:agenda;font-size:13.5px;color:var(--text-dim);line-height:1.5;padding:9px 0;border-bottom:1px solid var(--border-soft);display:flex;gap:12px;align-items:baseline;}
+.agenda-list li:last-child{border-bottom:none;}
+.agenda-list li::before{content:counter(agenda, decimal-leading-zero);font-family:var(--font-m);font-size:11.5px;color:var(--accent);flex:none;width:20px;}
+
+/* pipeline / flow motif */
+.flow{display:flex;align-items:stretch;gap:14px;margin:26px 0;}
+.flow .fbox{flex:1;background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px;}
+.flow .fbox.accent{border-color:var(--accent-line);background:linear-gradient(180deg, var(--accent-dim), transparent 60%),var(--surface);}
+.flow .farrow{display:flex;align-items:center;color:var(--text-faint);font-size:20px;flex:none;}
+.flow .fbox .flabel{font-family:var(--font-m);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+.flow .fbox p{font-size:13px;color:var(--text-dim);margin:0;line-height:1.5;}
+
+/* code / terminal boxes */
+.code-box{background:#0c0e14;border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-top:14px;}
+.code-box .bar{display:flex;align-items:center;justify-content:space-between;padding:9px 14px;background:var(--surface2);border-bottom:1px solid var(--border);}
+.bar .dots{display:flex;gap:6px;}
+.bar .dots span{width:9px;height:9px;border-radius:50%;background:var(--border);display:inline-block;}
+.bar .dots span:nth-child(1){background:#f2555a;opacity:.55;}
+.bar .dots span:nth-child(2){background:#f0a34e;opacity:.55;}
+.bar .dots span:nth-child(3){background:#5eead4;opacity:.55;}
+.bar .label{font-family:var(--font-m);font-size:11.5px;color:var(--text-faint);letter-spacing:.03em;}
+.copy-btn{font-family:var(--font-m);font-size:11px;color:var(--text-dim);background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:4px 10px;cursor:pointer;transition:.15s;}
+.copy-btn:hover{color:var(--text);border-color:var(--accent-line);}
+.code-content{padding:15px 18px;font-family:var(--font-m);font-size:13px;line-height:1.6;color:#dfe3ee;white-space:pre-wrap;max-height:34vh;overflow-y:auto;}
+pre[class*="language-"]{margin:0;background:transparent!important;padding:15px 18px!important;font-size:12.5px!important;max-height:36vh;overflow:auto;line-height:1.55;}
+.code-box.small .code-content, .code-box.small pre{font-size:12px;}
+
+/* example / case card */
+.case{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--accent);border-radius:10px;padding:18px 22px;margin-top:6px;}
+.case .meta{font-family:var(--font-m);font-size:11px;color:var(--text-faint);letter-spacing:.04em;margin-bottom:10px;text-transform:uppercase;}
+.case p{font-size:14px;line-height:1.6;color:var(--text-dim);margin:0 0 10px 0;}
+.case p:last-child{margin-bottom:0;}
+.case .outcome{color:#c3c7d6;}
+.attrib{font-family:var(--font-m);font-size:11.5px;color:var(--text-faint);margin-top:12px;}
+
+/* table */
+table.cmp{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px;}
+table.cmp th{font-family:var(--font-m);font-size:10.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--text-faint);text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);}
+table.cmp td{padding:10px 12px;border-bottom:1px solid var(--border-soft);color:var(--text-dim);line-height:1.5;}
+table.cmp tr:last-child td{border-bottom:none;}
+table.cmp td.tname{color:var(--text);font-weight:600;font-family:var(--font-m);font-size:12.5px;}
+
+/* callout */
+.callout{border:1px solid var(--accent-line);background:var(--accent-dim);border-radius:10px;padding:15px 20px;margin-top:16px;display:flex;gap:12px;align-items:flex-start;}
+.callout.danger{border-color:var(--red);background:var(--red-dim);}
+.callout .icon{font-size:16px;flex:none;margin-top:1px;}
+.callout p{font-size:13.5px;line-height:1.55;color:#dfe1ea;margin:0;}
+.callout b{color:var(--text);}
+
+.two-col-labels{display:grid;grid-template-columns:1fr 1fr;gap:22px;margin-top:6px;}
+.col-label{font-family:var(--font-m);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent);margin-bottom:8px;}
+
+/* footer / nav */
+.progress-top{position:fixed;top:0;left:0;height:3px;background:var(--accent, #5eead4);z-index:80;transition:width .35s ease, background .35s ease;box-shadow:0 0 8px var(--accent);}
+.rail{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:5px;z-index:80;background:rgba(10,11,15,.55);padding:8px 14px;border-radius:30px;backdrop-filter:blur(6px);border:1px solid var(--border-soft);max-width:80vw;overflow-x:auto;}
+.rail .dot{width:7px;height:7px;border-radius:50%;background:#333850;cursor:pointer;transition:.2s;flex:none;}
+.rail .dot:hover{background:#555c78;}
+.rail .dot.active{background:var(--text);width:18px;border-radius:4px;}
+.rail .dot.p1.active{background:var(--teal);}
+.rail .dot.p2.active{background:var(--amber);}
+.rail .dot.p3.active{background:var(--blue);}
+.rail .gap{width:12px;}
+
+.navbtn{position:fixed;bottom:20px;z-index:80;background:var(--surface);border:1px solid var(--border);color:var(--text-dim);width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:16px;transition:.15s;}
+.navbtn:hover{color:var(--text);border-color:var(--accent-line);}
+.navbtn.prev{left:24px;}
+.navbtn.next{right:24px;}
+.counter{position:fixed;bottom:32px;right:74px;z-index:80;font-family:var(--font-m);font-size:12px;color:var(--text-faint);}
+
+.clickzone{position:fixed;top:0;bottom:0;width:7vw;z-index:40;cursor:pointer;}
+.clickzone.left{left:0;}
+.clickzone.right{right:0;}
+
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:4px;}
+::-webkit-scrollbar-track{background:transparent;}
+
+@media (max-width:900px){
+  .grid2,.two-col-labels{grid-template-columns:1fr;}
+  .grid3{grid-template-columns:1fr;}
+  .flow{flex-direction:column;}
+  .flow .farrow{transform:rotate(90deg);justify-content:center;padding:2px 0;}
+  .clickzone{width:10vw;}
+}
+
+/* Session 1 additions, built on the workshop deck styles */
+:root{--ok:#5eead4;--focus:#ffffff;}
+.slide{justify-content:safe center;}
+h1.title.small{font-size:clamp(26px,3.4vw,40px);max-width:none;}
+.mono{font-family:var(--font-m);color:var(--text);font-size:.92em;overflow-wrap:anywhere;}
+.body-text{font-size:17px;}
+.body-text.lead{font-size:18.5px;}
+.card p{font-size:15.5px;}
+.card h3{font-size:17.5px;}
+.flow .fbox p{font-size:15px;}
+.callout p{font-size:15.5px;}
+.agenda-list li{font-size:15.5px;}
+table.cmp{font-size:15px;}
+table.cmp td.tname{font-size:14px;overflow-wrap:anywhere;}
+table.cmp td.tname.ok{color:var(--ok);}
+table.cmp td.tname.warn{color:var(--amber);}
+table.cmp td.tname.err{color:var(--red);}
+table.cmp td.blank{font-family:var(--font-m);color:var(--text-faint);}
+.hint{text-transform:none;letter-spacing:0;color:var(--text-faint);}
+.code-content{font-size:14px;max-height:none;overflow-wrap:anywhere;}
+pre[class*="language-"]{font-size:14px!important;max-height:46vh;}
+.code-box.small .code-content,.code-box.small pre{font-size:13.5px!important;}
+.grid2.four{gap:14px;}
+.col-label.bad{color:var(--red);}
+.copy-btn{min-height:32px;}
+.reveal{font-family:var(--font-m);font-size:13.5px;color:var(--text);background:var(--surface2);border:1px solid var(--accent-line);border-radius:7px;padding:6px 12px;min-height:34px;cursor:pointer;text-align:left;}
+.reveal.shown{background:transparent;border-color:transparent;color:var(--accent);padding-left:0;cursor:default;}
+.task{background:var(--surface);border:1px solid var(--accent-line);border-radius:12px;padding:16px 20px;margin-top:16px;}
+.task .tag{margin-bottom:10px;text-transform:none;letter-spacing:.02em;font-size:12.5px;}
+.task .tag .mono{color:inherit;}
+.task ol{margin:0;padding-left:22px;}
+.task li{font-size:16px;line-height:1.55;color:var(--text-dim);margin-bottom:5px;}
+.task li:last-child{margin-bottom:0;}
+.task li b,.task p b{color:var(--text);}
+.task p{font-size:16px;line-height:1.55;color:var(--text-dim);margin:0;}
+.habits{margin:6px 0 0;padding-left:26px;max-width:80ch;}
+.habits li{font-size:19px;line-height:1.5;color:var(--text-dim);margin-bottom:14px;}
+.habits li b{color:var(--text);font-weight:600;}
+.navbtn{width:44px;height:44px;bottom:17px;}
+.counter{right:80px;}
+.rail .dot{position:relative;}
+.rail .dot::after{content:'';position:absolute;inset:-8px -2px;}
+button:focus-visible,.rail .dot:focus-visible{outline:2px solid var(--focus);outline-offset:2px;}
+@media (max-height:800px){
+  .slide{padding:4vh 7vw 10vh;}
+  .kicker{margin-bottom:10px;}
+  h1.title.small{font-size:clamp(24px,3vw,33px);margin-bottom:10px;}
+  .body-text{font-size:16px;line-height:1.55;}
+  .body-text.lead{font-size:17px;}
+  .card{padding:14px 18px;}
+  .card p{font-size:15px;line-height:1.5;}
+  .callout{padding:11px 16px;margin-top:12px;}
+  .flow{margin:14px 0;}
+  table.cmp td{padding:7px 12px;}
+  .task{padding:12px 16px;margin-top:12px;}
+  .code-box{margin-top:10px;}
+  .code-content{padding:10px 14px;}
+  pre[class*="language-"]{padding:10px 14px!important;max-height:40vh;}
+  .habits li{font-size:18px;margin-bottom:10px;}
+}
+@media (max-width:900px){
+  .slide{padding:32px 16px 96px;}
+  table.cmp{display:block;overflow-x:auto;}
+  .clickzone{display:none;}
+  .counter{display:none;}
+}
+.slide.tall pre[class*="language-"]{max-height:54vh;}
+.slide.tallest pre[class*="language-"]{max-height:66vh;}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;}
+}
+</style>
+</head>
+<body>
+
+<div class="progress-top" id="progressTop" style="width:0%"></div>
+
+<div class="clickzone left" id="czLeft"></div>
+<div class="clickzone right" id="czRight"></div>
+
+<main class="deck" id="deck">
+
+<!-- TITLE -->
+<section class="slide" data-part="0" data-title="Title">
+  <div class="kicker">SESSION 1</div>
+  <h1 class="title">REST APIs &amp; Authentication</h1>
+  <h2 class="subtitle">Behind every AI app is an HTTP request. Today you'll write that request yourself in Python, secure your API key, and connect two real APIs into one small tool.</h2>
+  <div class="chips">
+    <span class="chip p1">requests</span><span class="chip p1">GET &amp; POST</span><span class="chip p1">status codes</span>
+    <span class="chip p2">API keys</span><span class="chip p2">.env</span>
+    <span class="chip p3">Gemini over HTTP</span><span class="chip p3">PIN code assistant</span>
+  </div>
+</section>
+
+<!-- AGENDA -->
+<section class="slide" data-part="0" data-title="Agenda">
+  <div class="kicker">TODAY'S SESSION</div>
+  <h1 class="title small">What We're Covering Today</h1>
+  <div class="grid3">
+    <div class="card" style="--accent:var(--teal);--accent-line:var(--teal-line);">
+      <div class="tag">PART 1 · HOW APIS TALK</div>
+      <ol class="agenda-list">
+        <li>Request and response</li>
+        <li>Your first API call</li>
+        <li>Status codes, and what to do with them</li>
+      </ol>
+    </div>
+    <div class="card" style="--accent:var(--amber);--accent-line:var(--amber-line);">
+      <div class="tag">PART 2 · AUTHENTICATION</div>
+      <ol class="agenda-list">
+        <li>Why APIs ask for a key</li>
+        <li>How a refusal looks</li>
+        <li>Keeping your key out of your code</li>
+      </ol>
+    </div>
+    <div class="card" style="--accent:var(--blue);--accent-line:var(--blue-line);">
+      <div class="tag">PART 3 · BUILD IT</div>
+      <ol class="agenda-list">
+        <li>Call an LLM with plain HTTP</li>
+        <li>Find the answer in the response</li>
+        <li>Build the PIN code assistant</li>
+      </ol>
+    </div>
+  </div>
+  <p class="body-text" style="margin-top:22px;"><b>By the end of today,</b> you'll type your own PIN code into a program you ran yourself, and get back a message written by an LLM in English and Kannada.</p>
+</section>
+
+<!-- SETUP -->
+<section class="slide" data-part="0" data-title="Set up">
+  <div class="kicker">BEFORE WE START · 5 MINUTES</div>
+  <h1 class="title small">Get Your Setup Ready</h1>
+  <p class="body-text">You need Python 3.9 or newer. Your trainer will share the <span class="mono">code</span> folder. Open a terminal inside it and run the commands for your laptop.</p>
+  <div class="grid2">
+    <div>
+      <div class="col-label">Windows</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal</div><button class="copy-btn" type="button">Copy</button></div>
+        <div class="code-content">python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt</div>
+      </div>
+    </div>
+    <div>
+      <div class="col-label">Mac / Linux</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal</div><button class="copy-btn" type="button">Copy</button></div>
+        <div class="code-content">python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt</div>
+      </div>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">✓</span><p><b>You're ready when</b> you see <span class="mono">(.venv)</span> at the start of your terminal line and pip finishes without a red error. A <span class="mono">venv</span> gives this project its own private set of packages.</p></div>
+  <div class="callout"><span class="icon">!</span><p><b>Windows trouble?</b> If <span class="mono">python</span> isn't recognised, use <span class="mono">py</span>. If PowerShell says scripts are disabled, use Command Prompt, or run <span class="mono">Set-ExecutionPolicy -Scope Process -ExecutionPolicy Bypass</span> and activate again.</p></div>
+</section>
+
+<!-- HOOK -->
+<section class="slide" data-part="1" data-title="You already use APIs">
+  <div class="kicker">PART 1 · HOW APIS TALK</div>
+  <h1 class="title small">You Used an API Today Without Noticing</h1>
+  <p class="body-text lead">Think about what happens in a food or shopping app when you type your PIN code at checkout. Within a second it shows your area. Or when you scan a QR code and a payment app shows the shop's name.</p>
+  <div class="flow">
+    <div class="fbox"><div class="flabel">Your phone</div><p>"What's the area for PIN 560011?"</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">The API</div><p>A program on another computer, waiting for questions in an agreed format.</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><div class="flabel">Back to your phone</div><p>"Jayanagar, Karnataka."</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>LLMs work the same way.</b> Your program sends text to a server and text comes back. Learn this one pattern and you can connect Python to Gemini, OpenAI and most other online services.</p></div>
+</section>
+
+<!-- DARSHINI -->
+<section class="slide" data-part="1" data-title="The darshini model">
+  <div class="kicker">PART 1 · THE MENTAL MODEL</div>
+  <h1 class="title small">An API Call Is a Darshini Order</h1>
+  <p class="body-text">At a darshini you don't walk into the kitchen. You go to the counter, order from the menu, show your token and collect your plate. An API works the same way.</p>
+  <table class="cmp">
+    <thead><tr><th>At the darshini</th><th>In an API</th><th>What it means</th></tr></thead>
+    <tbody>
+      <tr><td>You, the customer</td><td class="tname">Client</td><td>Your Python program</td></tr>
+      <tr><td>The kitchen</td><td class="tname">Server</td><td>The computer doing the work. You never see inside it</td></tr>
+      <tr><td>The menu board</td><td class="tname">API docs</td><td>What you can ask for, and how</td></tr>
+      <tr><td>"Two idli, one coffee"</td><td class="tname">Request</td><td>What you send</td></tr>
+      <tr><td>The token you paid for</td><td class="tname">API key</td><td>Proof that you're allowed to order</td></tr>
+      <tr><td>The plate you collect</td><td class="tname">Response</td><td>What comes back</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- REQUEST PARTS -->
+<section class="slide" data-part="1" data-title="Parts of a request">
+  <div class="kicker">PART 1 · WHAT YOU SEND</div>
+  <h1 class="title small">Every Request Has Four Parts</h1>
+  <div class="grid2 four">
+    <div class="card"><div class="tag">Method</div><h3>What kind of action?</h3><p><b>GET</b> reads something, like asking "what's today's special?" <b>POST</b> sends something to be processed, like placing an order.</p></div>
+    <div class="card"><div class="tag">URL</div><h3>Which counter?</h3><p>The address of what you want.<br><span class="mono">api.zippopotam.us/IN/560011</span></p></div>
+    <div class="card"><div class="tag">Headers</div><h3>What's on the side?</h3><p>Extra details about the request. This is where your API key usually goes.</p></div>
+    <div class="card"><div class="tag">Body</div><h3>The order itself</h3><p>The data you're sending, usually as JSON. Your prompt goes here. A simple GET usually has no body.</p></div>
+  </div>
+  <div class="callout"><span class="icon">?</span><p><b>Quick check:</b> sending a prompt to an LLM. GET or POST? It's POST, because you're sending text for the server to process. You'll write one in Part 3.</p></div>
+</section>
+
+<!-- BROWSER -->
+<section class="slide" data-part="1" data-title="Your browser is an API client">
+  <div class="kicker">YOUR TURN · 1 MINUTE</div>
+  <h1 class="title small">Make Your First API Call in the Browser</h1>
+  <p class="body-text lead">Paste this into a new browser tab, then replace <span class="mono">560011</span> with your own PIN code.</p>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">address bar</div><button class="copy-btn" type="button">Copy</button></div>
+    <div class="code-content">https://api.zippopotam.us/IN/560011</div>
+  </div>
+  <p class="body-text" style="margin-top:18px;">You just sent a <b>GET request</b>. No app, no web page, just data. Your browser is the client, and that block of text is the response.</p>
+  <div class="callout"><span class="icon">!</span><p><b>Got an empty <span class="mono">{}</span>? Your PIN isn't wrong.</b> When we tested, this API had no data for some real PINs, like Koramangala's 560034. Use <span class="mono">560011</span> or <span class="mono">575004</span> instead. If yours worked, is the area name right? <b>An API is only as good as its data.</b></p></div>
+</section>
+
+<!-- CODE 01 -->
+<section class="slide" data-part="1" data-title="First request in Python">
+  <div class="kicker">PART 1 · NOW IN PYTHON</div>
+  <h1 class="title small">The Same Call, Four Lines of Python</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">01_first_request.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">import requests
+
+url = "https://api.zippopotam.us/IN/560011"
+
+# timeout=15 means "give up after 15 seconds". Always set one.
+response = requests.get(url, timeout=15)
+
+print("Status code :", response.status_code)
+print("Content type:", response.headers["Content-Type"])
+print("Body        :", response.text)</code></pre>
+  </div>
+  <div class="code-box small">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal</div><button class="copy-btn" type="button">Copy</button></div>
+    <div class="code-content">python 01_first_request.py</div>
+  </div>
+  <p class="body-text" style="margin-top:14px;"><b>Always set a timeout.</b> Without one, your program can wait indefinitely on a server that never answers.</p>
+</section>
+
+<!-- RESPONSE -->
+<section class="slide" data-part="1" data-title="Parts of a response">
+  <div class="kicker">PART 1 · WHAT COMES BACK</div>
+  <h1 class="title small">Every Response Has Three Parts</h1>
+  <div class="code-box small">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">real output · 01_first_request.py</div></div>
+    <div class="code-content">Status code : 200
+Content type: application/json
+Body        : {"country": "India", "country abbreviation": "IN", "post code": "560011", "places": [{"place name": "Madhavanpark", "longitude": "77.55", "latitude": "13.0333", "state": "Karnataka", "state abbreviation": "KA"}, {"place name": "Jayanagar (Bangalore)", "longitude": "77.55", "latitude": "13.0333", "state": "Karnataka", "state abbreviation": "KA"}]}</div>
+  </div>
+  <div class="grid3" style="margin-top:18px;">
+    <div class="card accent"><div class="tag">Status code</div><p><b>Did it work?</b> Like the look on the counter person's face: you know the result before you see the plate.</p></div>
+    <div class="card"><div class="tag">Headers</div><p><b>What's this about?</b> Details about the response, such as the format of the body.</p></div>
+    <div class="card"><div class="tag">Body</div><p><b>The plate.</b> The data itself, here as JSON. It's still just text until Python converts it.</p></div>
+  </div>
+</section>
+
+<!-- CODE 02 -->
+<section class="slide tall" data-part="1" data-title="Your PIN in code">
+  <div class="kicker">YOUR TURN · 5 MINUTES</div>
+  <h1 class="title small">Look Up Your Own PIN Code</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">02_your_pincode.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">import requests
+
+pincode = input("Enter a 6-digit PIN code: ").strip()
+
+response = requests.get(f"https://api.zippopotam.us/IN/{pincode}", timeout=15)
+print("HTTP status:", response.status_code)
+
+# Always check the status before you trust the body.
+if response.status_code != 200:
+    # 404 means "not in this API's data". A real PIN can still be missing.
+    print("Not found in this API's data. Try 560011 or 575004.")
+else:
+    # .json() turns the body text into Python dictionaries and lists.
+    data = response.json()
+    for place in data["places"]:
+        print(f'{place["place name"]}, {place["state"]}')</code></pre>
+  </div>
+  <div class="task">
+    <div class="tag">Run <span class="mono">python 02_your_pincode.py</span> three times</div>
+    <ol>
+      <li>Enter <b>your own PIN</b>. Which places come back? Not found? Use 560011 or 575004.</li>
+      <li>Enter <b>000000</b>. What's the status code now?</li>
+      <li>Enter <b>abc</b>. Did the program crash? Why not?</li>
+    </ol>
+  </div>
+</section>
+
+<!-- STATUS CODES -->
+<section class="slide" data-part="1" data-title="Status codes">
+  <div class="kicker">PART 1 · READING THE RESULT</div>
+  <h1 class="title small">The First Digit Tells You Whose Problem It Is</h1>
+  <table class="cmp">
+    <thead><tr><th>Code</th><th>Meaning</th><th>At the darshini</th><th>What you do</th></tr></thead>
+    <tbody>
+      <tr><td class="tname ok">200</td><td>Success</td><td>"Here's your idli."</td><td>Use the response</td></tr>
+      <tr><td class="tname warn">400</td><td>Bad request</td><td>"I can't understand this order."</td><td>Fix your request</td></tr>
+      <tr><td class="tname warn">401 / 403</td><td>Not identified / not allowed</td><td>"Show your token." / "Your token isn't valid here."</td><td>Fix your key or access</td></tr>
+      <tr><td class="tname warn">404</td><td>Not found</td><td>"We don't have that item."</td><td>Check the URL or the value</td></tr>
+      <tr><td class="tname warn">422</td><td>Understood, but the value is invalid</td><td>"Item 'XXX'? That doesn't exist."</td><td>Fix the value</td></tr>
+      <tr><td class="tname warn">429</td><td>Too many requests</td><td>"One at a time, please."</td><td>Slow down, then retry</td></tr>
+      <tr><td class="tname err">500 / 503</td><td>Server problem / overloaded</td><td>"Kitchen problem." / "Rush hour, come back soon."</td><td>Wait, then retry</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><span class="icon">→</span><p><b>4xx: the problem is usually in your request,</b> so fix it first (429 is the exception: just slow down). <b>5xx: the problem is on their side,</b> so wait and retry.</p></div>
+</section>
+
+<!-- CODE 03 -->
+<section class="slide" data-part="1" data-title="Break it on purpose">
+  <div class="kicker">YOUR TURN · 5 MINUTES</div>
+  <h1 class="title small">Guess First, Then Break It on Purpose</h1>
+  <p class="body-text">On paper, write down the status code you expect for each of these. Then run <span class="mono">python 03_when_it_fails.py</span>.</p>
+  <table class="cmp">
+    <thead><tr><th>Request</th><th>Your guess</th><th>Real answer <span class="hint">click to reveal</span></th></tr></thead>
+    <tbody>
+      <tr><td>Real PIN code (560011)</td><td class="blank">____</td><td><button class="reveal" type="button" data-answer="200: it worked">Reveal</button></td></tr>
+      <tr><td>PIN that doesn't exist (000000)</td><td class="blank">____</td><td><button class="reveal" type="button" data-answer="404: the body is just {}">Reveal</button></td></tr>
+      <tr><td>Real currency pair (USD to INR)</td><td class="blank">____</td><td><button class="reveal" type="button" data-answer="200: it worked">Reveal</button></td></tr>
+      <tr><td>Currency that doesn't exist (XXX)</td><td class="blank">____</td><td><button class="reveal" type="button" data-answer="422: invalid currency: XXX">Reveal</button></td></tr>
+      <tr><td>Typo in the URL path (/rat/)</td><td class="blank">____</td><td><button class="reveal" type="button" data-answer="404: not found">Reveal</button></td></tr>
+    </tbody>
+  </table>
+  <p class="body-text" style="margin-top:16px;"><b>Notice:</b> a wrong value gets 404 from one API and 422 from another. And a 404 only means "not in this API's data": a fake PIN and a real PIN that's missing look exactly the same.</p>
+</section>
+
+<!-- 200 TRAP -->
+<section class="slide" data-part="1" data-title="200 is not always success">
+  <div class="kicker">PART 1 · A REAL-WORLD TRAP</div>
+  <h1 class="title small">Sometimes 200 Doesn't Mean It Worked</h1>
+  <p class="body-text">India Post has its own PIN code API. Ask it for a PIN that doesn't exist and watch the two answers disagree. Run this in your terminal. In Windows PowerShell, type <span class="mono">curl.exe</span> instead of <span class="mono">curl</span>.</p>
+  <div class="code-box small">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal</div><button class="copy-btn" type="button">Copy</button></div>
+    <div class="code-content">curl -i https://api.postalpincode.in/pincode/000000</div>
+  </div>
+  <div class="code-box small">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">real output · trimmed</div></div>
+    <div class="code-content">HTTP/2 200
+content-type: application/json; charset=utf-8
+
+[{"Message":"No records found","Status":"Error","PostOffice":null}]</div>
+  </div>
+  <div class="callout danger"><span class="icon">!</span><p><b>The status code says success. The body says error.</b> Code that only checks for 200 would treat this as a good result. So check the status code, then check that the body contains what you expected.</p></div>
+</section>
+
+<!-- STATELESS -->
+<section class="slide" data-part="1" data-title="Stateless">
+  <div class="kicker">PART 1 · THE REST IDEA THAT MATTERS MOST FOR AI</div>
+  <h1 class="title small">The Counter Doesn't Remember You</h1>
+  <p class="body-text lead">Picture a busy counter that treats every customer as new. If you come back and say "same again", they'll ask "same as what?" Each order has to be complete by itself. REST APIs are designed this way, and it's called being <b>stateless</b>.</p>
+  <div class="two-col-labels" style="margin-top:18px;">
+    <div class="card"><div class="tag">Why APIs do this</div><p>The server keeps nothing between requests, so any machine in a large system can answer the next one. That's a big part of how they scale.</p></div>
+    <div class="card accent"><div class="tag">Why it matters for AI</div><p>The Gemini REST API doesn't remember your last message. For a conversation, <b>you send the full history with every request</b>, so long chats mean bigger requests and more tokens.</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>This explains context management.</b> A chat app feels like it remembers because the app keeps resending the conversation for you.</p></div>
+</section>
+
+<!-- PART 2: WHY AUTH -->
+<section class="slide" data-part="2" data-title="Why keys exist">
+  <div class="kicker">PART 2 · AUTHENTICATION</div>
+  <h1 class="title small">An API Key Works Like Your ATM Card</h1>
+  <p class="body-text lead">The PIN code API is free and open. An LLM isn't, because every request costs real computing power. So the provider has to know who's asking.</p>
+  <div class="grid3">
+    <div class="card"><div class="tag">Who are you?</div><p>The key identifies your account, the way an ATM card identifies you to the bank.</p></div>
+    <div class="card"><div class="tag">What can you do?</div><p>It decides which services you can use and how much, like your withdrawal limit.</p></div>
+    <div class="card accent"><div class="tag">Who pays?</div><p>Usage is counted against your account and quota, so whoever holds your key can use up what you've got.</p></div>
+  </div>
+  <div class="callout danger"><span class="icon">!</span><p><b>Unlike an ATM card, a key has no separate PIN.</b> Anyone who gets the text of your key can use it as you. Google's own docs say to treat it like a password.</p></div>
+</section>
+
+<!-- AUTH TYPES -->
+<section class="slide" data-part="2" data-title="How providers do it">
+  <div class="kicker">PART 2 · SAME IDEA, DIFFERENT HEADER</div>
+  <h1 class="title small">Every Provider Asks for It a Little Differently</h1>
+  <table class="cmp">
+    <thead><tr><th>Service</th><th>How you prove who you are</th><th>In your request</th></tr></thead>
+    <tbody>
+      <tr><td>PIN code API</td><td>Nothing needed</td><td class="tname">no auth header</td></tr>
+      <tr><td>Google Gemini</td><td>API key in a custom header</td><td class="tname">x-goog-api-key: YOUR_KEY</td></tr>
+      <tr><td>OpenAI</td><td>Bearer token</td><td class="tname">Authorization: Bearer YOUR_KEY</td></tr>
+      <tr><td>Anthropic Claude</td><td>API key in a custom header</td><td class="tname">x-api-key: YOUR_KEY</td></tr>
+      <tr><td>Amazon Bedrock</td><td>Usually AWS credentials, with each request signed by <span class="mono">boto3</span></td><td class="tname">handled for you by boto3</td></tr>
+    </tbody>
+  </table>
+  <div class="callout"><span class="icon">→</span><p><b>Don't memorise this table.</b> Remember the question: "where does this API want my credentials?" The authentication page of its docs will tell you.</p></div>
+</section>
+
+<!-- CODE 04 -->
+<section class="slide tall" data-part="2" data-title="Knock without a key">
+  <div class="kicker">YOUR TURN · 3 MINUTES · NO KEY NEEDED</div>
+  <h1 class="title small">See What a Refusal Looks Like</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">04_no_key_no_entry.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">import requests
+
+url = "https://generativelanguage.googleapis.com/v1beta/models"
+
+no_key = requests.get(url, timeout=15)
+print("No key")
+print("  HTTP", no_key.status_code)
+print("  Message:", no_key.json()["error"]["message"], "\n")
+
+# Headers carry extra information about the request. The key travels in one.
+fake_key = requests.get(url, headers={"x-goog-api-key": "not-a-real-key"}, timeout=15)
+print("Made-up key")
+print("  HTTP", fake_key.status_code)
+print("  Message:", fake_key.json()["error"]["message"])</code></pre>
+  </div>
+  <div class="code-box small">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">real output · message shortened</div></div>
+    <div class="code-content">No key
+  HTTP 403
+  Message: Method doesn't allow unregistered callers ...
+
+Made-up key
+  HTTP 400
+  Message: API key not valid. Please pass a valid API key.</div>
+  </div>
+  <p class="body-text" style="margin-top:12px;"><b>Most tutorials would lead you to expect 401 here. Gemini sent 403 and 400.</b> So don't stop at the number. <b>Read the message in the body.</b></p>
+</section>
+
+<!-- GET KEY -->
+<section class="slide" data-part="2" data-title="Get your key">
+  <div class="kicker">YOUR TURN · 3 MINUTES</div>
+  <h1 class="title small">Create Your Gemini API Key</h1>
+  <div class="task">
+    <ol>
+      <li>Open <span class="mono">aistudio.google.com/apikey</span> and sign in with a Google account.</li>
+      <li>Create a new API key. If you're asked to choose a project, create or pick one for this course.</li>
+      <li>Copy the key, and keep the page open until the next step is done.</li>
+    </ol>
+  </div>
+  <div class="callout danger"><span class="icon">!</span><p><b>Don't paste your key into the class chat, and don't show it on a shared screen.</b> If that happens by accident, delete the key and create a new one. It only takes a minute.</p></div>
+  <p class="body-text" style="margin-top:16px;">Already have a key from earlier work? Try it, and create a new one if it's rejected. Can't open AI Studio with a work account? Use a personal Google account. <b>Use your own key:</b> rate limits apply per project, so sharing one means sharing its limit.</p>
+</section>
+
+<!-- KEY SAFETY -->
+<section class="slide" data-part="2" data-title="Keep the key out of code">
+  <div class="kicker">PART 2 · THE HABIT THAT MATTERS MOST</div>
+  <h1 class="title small">Your Key Never Goes in Your Code</h1>
+  <div class="grid2">
+    <div>
+      <div class="col-label bad">✕ Never do this</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">app.py</div></div>
+        <pre class="language-python"><code class="language-python">api_key = "AIza...your-real-key"
+# Goes into Git, screenshots,
+# and every copy of this file</code></pre>
+      </div>
+    </div>
+    <div>
+      <div class="col-label">✓ Do this</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">app.py</div></div>
+        <pre class="language-python"><code class="language-python">load_dotenv()
+api_key = os.getenv("GEMINI_API_KEY")
+# The code holds only a name,
+# so it's safe to share</code></pre>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:18px;">
+    <div class="tag">Real-world scenario</div>
+    <p>You push a practice project to GitHub to show a recruiter, and the key is in <span class="mono">app.py</span>. Now anyone who can see the repo can use it. Deleting the line later doesn't help, because it's still in the Git history. <b>The only real fix is to delete that key and create a new one.</b></p>
+  </div>
+  <p class="body-text" style="margin-top:14px;">Also keep keys out of URLs where you can, because URLs often end up in logs and browser history. That's why we use a header.</p>
+</section>
+
+<!-- ENV -->
+<section class="slide" data-part="2" data-title="Set up .env">
+  <div class="kicker">YOUR TURN · 3 MINUTES</div>
+  <h1 class="title small">Put Your Key in a .env File</h1>
+  <div class="grid2">
+    <div>
+      <div class="col-label">1 · Create the file</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">terminal · type the one for your laptop</div></div>
+        <div class="code-content">Windows:      copy .env.example .env
+Mac / Linux:  cp .env.example .env</div>
+      </div>
+    </div>
+    <div>
+      <div class="col-label">2 · Paste your key in .env</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">.env</div></div>
+        <div class="code-content">GEMINI_API_KEY=your-real-key-here
+GEMINI_MODEL=gemini-3.8-flash</div>
+      </div>
+    </div>
+  </div>
+  <div class="grid3" style="margin-top:18px;">
+    <div class="card"><div class="tag">.env</div><p>Holds your real key. It stays on your laptop.</p></div>
+    <div class="card"><div class="tag">.gitignore</div><p>Lists <span class="mono">.env</span>, so Git won't commit it.</p></div>
+    <div class="card"><div class="tag">.env.example</div><p>Shows teammates which values they need, with no real key inside.</p></div>
+  </div>
+  <div class="callout"><span class="icon">!</span><p><b>Using Windows Notepad?</b> Check it didn't save the file as <span class="mono">.env.txt</span>. The name must be exactly <span class="mono">.env</span>. Also, no quotes or spaces around the key.</p></div>
+</section>
+
+<!-- CODE 05 -->
+<section class="slide tall" data-part="2" data-title="First authenticated request">
+  <div class="kicker">YOUR TURN · 3 MINUTES</div>
+  <h1 class="title small">Your First Authenticated Request</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">05_load_key_safely.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">import os
+import sys
+
+import requests
+from dotenv import load_dotenv
+
+# Reads .env and makes its values available through os.getenv().
+load_dotenv()
+api_key = os.getenv("GEMINI_API_KEY")
+
+if not api_key:
+    sys.exit("No GEMINI_API_KEY found. Copy .env.example to .env and add your key.")
+
+response = requests.get(
+    "https://generativelanguage.googleapis.com/v1beta/models",
+    headers={"x-goog-api-key": api_key},
+    timeout=15,
+)
+
+if response.status_code != 200:
+    sys.exit(f"HTTP {response.status_code}: {response.json()['error']['message']}")
+
+print("Your key works. Flash models it can use:\n")
+for model in response.json()["models"]:
+    if "flash" in model["name"]:
+        print(" ", model["name"].removeprefix("models/"))</code></pre>
+  </div>
+  <p class="body-text" style="margin-top:14px;"><b>Run <span class="mono">python 05_load_key_safely.py</span>.</b> A list of model names means your key works. Model names change over time, so if a later script says the model wasn't found, copy a name from this list into <span class="mono">GEMINI_MODEL</span> in your <span class="mono">.env</span>.</p>
+</section>
+
+<!-- PART 3: POST -->
+<section class="slide tall" data-part="3" data-title="LLM over plain HTTP">
+  <div class="kicker">PART 3 · BUILD IT</div>
+  <h1 class="title small">Call an LLM With No SDK</h1>
+  <p class="body-text">The key loading is the same as file 05, so we'll start at the request itself.</p>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">06_first_llm_call.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+headers = {"x-goog-api-key": api_key}
+body = {
+    "contents": [
+        {"parts": [{"text": "Explain what an API is to a Bengaluru auto driver, in two sentences."}]}
+    ]
+}
+
+# json=body converts the dictionary to JSON and sets the Content-Type header.
+response = requests.post(url, headers=headers, json=body, timeout=60)
+
+if response.status_code != 200:
+    sys.exit(f"HTTP {response.status_code}: {response.json()['error']['message']}")
+
+data = response.json()
+print(data["candidates"][0]["content"]["parts"][0]["text"])
+print("\nTokens used:", data["usageMetadata"]["totalTokenCount"])</code></pre>
+  </div>
+  <div class="task compact">
+    <div class="tag">Your turn · 3 minutes</div>
+    <p>Run <span class="mono">python 06_first_llm_call.py</span>. Then change the question and run it again. Find all four request parts in this code: method, URL, headers and body.</p>
+  </div>
+</section>
+
+<!-- READ RESPONSE -->
+<section class="slide" data-part="3" data-title="Find the answer">
+  <div class="kicker">PART 3 · READING THE RESPONSE</div>
+  <h1 class="title small">Where Does the Answer Live?</h1>
+  <div class="grid2">
+    <div>
+      <div class="col-label">The response, trimmed down</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">json</div></div>
+        <div class="code-content">{
+  "candidates": [
+    {
+      "content": {
+        "parts": [
+          { "text": "The model's answer" }
+        ]
+      }
+    }
+  ],
+  "usageMetadata": {
+    "totalTokenCount": 42
+  }
+}</div>
+      </div>
+    </div>
+    <div>
+      <div class="col-label">The path to the text</div>
+      <div class="code-box small">
+        <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">python</div></div>
+        <pre class="language-python"><code class="language-python">data["candidates"][0]["content"]["parts"][0]["text"]</code></pre>
+      </div>
+      <p class="body-text" style="margin-top:14px;"><b>Follow it step by step:</b> <span class="mono">{ }</span> is a dictionary, so use a name. <span class="mono">[ ]</span> is a list, so use a position.</p>
+      <p class="body-text" style="margin-top:10px;">An SDK's <span class="mono">response.text</span> gives you this same text. Now you know what it's doing for you.</p>
+    </div>
+  </div>
+</section>
+
+<!-- BUILD FLOW -->
+<section class="slide" data-part="3" data-title="The build">
+  <div class="kicker">PART 3 · THE REAL-WORLD BUILD</div>
+  <h1 class="title small">The PIN Code Assistant</h1>
+  <p class="body-text lead">A grocery app wants a friendly check at checkout: confirm the customer's area in English and Kannada. The facts must be real, and the wording should sound natural.</p>
+  <div class="flow">
+    <div class="fbox"><div class="flabel">Customer</div><p>Types a PIN code</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><div class="flabel">API 1 · no key</div><p>PIN API returns the real places</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox accent"><div class="flabel">Your check</div><p>Not found? Stop here. Gemini is never called</p></div>
+    <div class="farrow">→</div>
+    <div class="fbox"><div class="flabel">API 2 · key</div><p>Gemini writes the message using only those facts</p></div>
+  </div>
+  <div class="callout"><span class="icon">→</span><p><b>This is the pattern for most AI apps.</b> Normal code fetches the facts, and the LLM handles the language. If you asked the LLM to work out the area by itself, it could invent a confident wrong answer.</p></div>
+</section>
+
+<!-- CODE 07 -->
+<section class="slide tall tallest" data-part="3" data-title="The code">
+  <div class="kicker">PART 3 · THE CODE · OPEN 07_pincode_assistant.py AND FOLLOW ALONG</div>
+  <h1 class="title small">Everything You Learned, in One File</h1>
+  <div class="code-box">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">07_pincode_assistant.py</div><button class="copy-btn" type="button">Copy</button></div>
+    <pre class="language-python"><code class="language-python">import os
+import sys
+
+import requests
+from dotenv import load_dotenv
+
+# Lets Windows terminals print Kannada without crashing.
+sys.stdout.reconfigure(encoding="utf-8")
+
+load_dotenv()
+api_key = os.getenv("GEMINI_API_KEY")
+model = os.getenv("GEMINI_MODEL", "gemini-3.8-flash")
+
+if not api_key:
+    sys.exit("No GEMINI_API_KEY found. Copy .env.example to .env and add your key.")
+
+# API 1: get the facts. No key needed.
+pincode = input("Customer's PIN code: ").strip()
+lookup = requests.get(f"https://api.zippopotam.us/IN/{pincode}", timeout=15)
+
+# No facts means no Gemini call, so we spend nothing and it has nothing to guess.
+if lookup.status_code != 200:
+    sys.exit(
+        f"HTTP {lookup.status_code}: PIN not in this API's data, so Gemini was not "
+        "called. Try 560011 or 575004."
+    )
+
+places = lookup.json()["places"]
+facts = [f'{place["place name"]}, {place["state"]}' for place in places]
+print("\nFacts from the PIN API:", facts)
+
+# API 2: turn the facts into a message. Key needed.
+prompt = (
+    "You write short checkout messages for an Indian grocery delivery app.\n"
+    f"The customer entered PIN {pincode}. Using only the places listed below, ask "
+    "them to confirm their area. Do not promise a delivery date.\n"
+    "Write one sentence in English, then the same sentence in Kannada.\n\n"
+    f"Places: {facts}"
+)
+
+reply = requests.post(
+    f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+    headers={"x-goog-api-key": api_key},
+    json={"contents": [{"parts": [{"text": prompt}]}]},
+    timeout=60,
+)
+
+if reply.status_code != 200:
+    sys.exit(f"HTTP {reply.status_code}: {reply.json()['error']['message']}")
+
+print("\nMessage from Gemini:")
+print(reply.json()["candidates"][0]["content"]["parts"][0]["text"])</code></pre>
+  </div>
+</section>
+
+<!-- TRY 07 -->
+<section class="slide" data-part="3" data-title="Make it yours">
+  <div class="kicker">YOUR TURN · 15 MINUTES</div>
+  <h1 class="title small">Run It, Test It, Change It</h1>
+  <div class="grid2">
+    <div class="task">
+      <div class="tag">Run <span class="mono">python 07_pincode_assistant.py</span></div>
+      <ol>
+        <li>Enter <b>your own PIN</b> (not found? use 560011 or 575004). Read the Kannada. Would you send it to a real customer?</li>
+        <li>Enter <b>000000</b>. Confirm Gemini wasn't called.</li>
+        <li>Run the same PIN twice. Do the facts change? Does the wording?</li>
+      </ol>
+    </div>
+    <div class="task">
+      <div class="tag">Now change the prompt</div>
+      <ol>
+        <li>Add <b>Hindi or Tulu</b> as a third language.</li>
+        <li>Make it <b>warmer</b>, or shorter than 12 words.</li>
+        <li><b>Stretch:</b> print the tokens used, as in file 06.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="callout"><span class="icon">?</span><p><b>Discuss:</b> "Using only the places listed" is in the prompt. Does that guarantee the model won't add anything? How would you check its reply before showing it to a customer?</p></div>
+</section>
+
+<!-- TROUBLESHOOT -->
+<section class="slide" data-part="3" data-title="When it breaks">
+  <div class="kicker">KEEP THIS HANDY</div>
+  <h1 class="title small">When It Breaks, Read the Message First</h1>
+  <table class="cmp">
+    <thead><tr><th>You see</th><th>Likely cause</th><th>Fix</th></tr></thead>
+    <tbody>
+      <tr><td class="tname">ModuleNotFoundError</td><td>The venv isn't active, or packages aren't installed</td><td>Activate <span class="mono">.venv</span>, then run pip install again</td></tr>
+      <tr><td class="tname">No GEMINI_API_KEY found</td><td>The file is missing, in the wrong folder, or misnamed</td><td>It must be named <span class="mono">.env</span>, next to the scripts</td></tr>
+      <tr><td class="tname">HTTP 400: API key not valid</td><td>Key copied wrongly</td><td>Copy it again, with no spaces or quotes</td></tr>
+      <tr><td class="tname">HTTP 403</td><td>Key missing from the request, or blocked</td><td>Check it's loaded, or create a new key</td></tr>
+      <tr><td class="tname">HTTP 404</td><td>Model name has probably changed</td><td>Run file 05 and update <span class="mono">GEMINI_MODEL</span></td></tr>
+      <tr><td class="tname">HTTP 429</td><td>Rate limit or quota reached</td><td>Wait a minute. Still failing? Set <span class="mono">GEMINI_MODEL=gemini-3.5-flash-lite</span></td></tr>
+      <tr><td class="tname">HTTP 503</td><td>The service is busy</td><td>Wait a moment and try again</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- RECAP -->
+<section class="slide" data-part="0" data-title="Recap">
+  <div class="kicker">WHAT TO REMEMBER</div>
+  <h1 class="title small">Five Habits to Take With You</h1>
+  <ol class="habits">
+    <li><b>Every request has four parts:</b> method, URL, headers and body.</li>
+    <li><b>Always set a timeout</b>, so a silent server can't freeze your program.</li>
+    <li><b>Check the status, then the body.</b> Read the error message, not just the number.</li>
+    <li><b>Keep keys in <span class="mono">.env</span>, never in code.</b> If one leaks, delete it and make a new one.</li>
+    <li><b>Let code fetch the facts and the LLM handle the language.</b> Validate before you spend a call.</li>
+  </ol>
+</section>
+
+<!-- PRACTICE -->
+<section class="slide" data-part="0" data-title="Practice">
+  <div class="kicker">PRACTICE BEFORE NEXT SESSION</div>
+  <h1 class="title small">Build a Salary Converter</h1>
+  <p class="body-text lead">A client offers you a contract in US dollars. Write <span class="mono">08_salary_check.py</span> yourself, using the same pattern as file 07.</p>
+  <div class="code-box small">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">the API to use · no key needed</div><button class="copy-btn" type="button">Copy</button></div>
+    <div class="code-content">https://api.frankfurter.dev/v2/rate/USD/INR</div>
+  </div>
+  <div class="code-box small">
+    <div class="bar"><div class="dots"><span></span><span></span><span></span></div><div class="label">real output</div></div>
+    <div class="code-content">{"date":"2026-11-02","base":"USD","quote":"INR","rate":94.98}</div>
+  </div>
+  <div class="task">
+    <ol>
+      <li>Ask for a monthly amount in USD, then fetch today's rate.</li>
+      <li>Calculate the INR amount <b>in Python, not in the LLM</b>.</li>
+      <li>Ask Gemini for a two-line summary, in English and Kannada, using your number.</li>
+      <li>Handle a bad status from either API with a clear message.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- END -->
+<section class="slide" data-part="0" data-title="End">
+  <div class="kicker">SESSION 1 · DONE</div>
+  <h1 class="title">An LLM Is Just an API Call Away.</h1>
+  <h2 class="subtitle">Today you sent requests, read responses, handled refusals and secured a key. Next, we'll get much better at working with the JSON that comes back.</h2>
+</section>
+
+</main>
+
+<div class="rail" id="rail"></div>
+<button class="navbtn prev" id="btnPrev" type="button" aria-label="Previous slide">←</button>
+<button class="navbtn next" id="btnNext" type="button" aria-label="Next slide">→</button>
+<div class="counter" id="counter"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+<script>
+(function(){
+  var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+  var total = slides.length, idx = 0;
+  var rail = document.getElementById('rail');
+  var progressTop = document.getElementById('progressTop');
+  var counter = document.getElementById('counter');
+  var partColor = {'1':'var(--teal)','2':'var(--amber)','3':'var(--blue)','0':'var(--violet)'};
+  var lastPart = null;
+
+  slides.forEach(function(slide, i){
+    var part = slide.getAttribute('data-part');
+    if(lastPart !== null && lastPart !== part){
+      var gap = document.createElement('div');
+      gap.className = 'gap';
+      rail.appendChild(gap);
+    }
+    var dot = document.createElement('div');
+    dot.className = 'dot' + (part !== '0' ? ' p' + part : '');
+    dot.dataset.index = i;
+    dot.title = slide.getAttribute('data-title') || ('Slide ' + (i + 1));
+    dot.tabIndex = 0;
+    dot.setAttribute('role', 'button');
+    dot.setAttribute('aria-label', 'Go to slide ' + (i + 1) + ': ' + dot.title);
+    dot.addEventListener('click', function(){ goTo(i); });
+    dot.addEventListener('keydown', function(e){ if(e.key === 'Enter'){ goTo(i); } });
+    rail.appendChild(dot);
+    lastPart = part;
+  });
+  var dots = rail.querySelectorAll('.dot');
+
+  function render(){
+    slides.forEach(function(slide, i){ slide.classList.toggle('active', i === idx); });
+    dots.forEach(function(dot, i){ dot.classList.toggle('active', i === idx); });
+    progressTop.style.width = (total > 1 ? (idx / (total - 1)) * 100 : 0) + '%';
+    progressTop.style.background = partColor[slides[idx].getAttribute('data-part')] || 'var(--teal)';
+    counter.textContent = String(idx + 1).padStart(2, '0') + ' / ' + total;
+    slides[idx].scrollTop = 0;
+  }
+  function goTo(i){ idx = Math.max(0, Math.min(total - 1, i)); render(); }
+  function next(){ goTo(idx + 1); }
+  function prev(){ goTo(idx - 1); }
+
+  document.getElementById('btnNext').addEventListener('click', next);
+  document.getElementById('btnPrev').addEventListener('click', prev);
+  document.getElementById('czLeft').addEventListener('click', prev);
+  document.getElementById('czRight').addEventListener('click', next);
+
+  document.addEventListener('keydown', function(e){
+    if(e.key === 'ArrowRight' || e.key === 'PageDown'){ next(); }
+    else if(e.key === 'ArrowLeft' || e.key === 'PageUp'){ prev(); }
+    else if(e.key === 'Home'){ goTo(0); }
+    else if(e.key === 'End'){ goTo(total - 1); }
+    else if(e.key === ' ' && !e.target.closest('button, [role="button"]')){ e.preventDefault(); next(); }
+  });
+
+  function fallbackCopy(text){
+    var area = document.createElement('textarea');
+    area.value = text;
+    document.body.appendChild(area);
+    area.select();
+    document.execCommand('copy');
+    area.remove();
+  }
+  document.querySelectorAll('.copy-btn').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var box = btn.closest('.code-box');
+      var content = box.querySelector('.code-content') || box.querySelector('pre');
+      var text = content ? content.innerText : '';
+      function done(){
+        btn.textContent = 'Copied';
+        setTimeout(function(){ btn.textContent = 'Copy'; }, 1300);
+      }
+      if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done, function(){ fallbackCopy(text); done(); });
+      } else { fallbackCopy(text); done(); }
+    });
+  });
+
+  document.querySelectorAll('.reveal').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      btn.textContent = btn.dataset.answer;
+      btn.classList.add('shown');
+    });
+  });
+
+  var startX = null;
+  document.addEventListener('touchstart', function(e){ startX = e.touches[0].clientX; }, {passive:true});
+  document.addEventListener('touchend', function(e){
+    if(startX === null){ return; }
+    var moved = e.changedTouches[0].clientX - startX;
+    if(Math.abs(moved) > 60){ if(moved < 0){ next(); } else { prev(); } }
+    startX = null;
+  }, {passive:true});
+
+  render();
+  if(window.Prism){ Prism.highlightAll(); }
+})();
+</script>
+</body>
+</html>
